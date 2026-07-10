@@ -1,6 +1,7 @@
 import type { KortexConfig } from "./config.js";
 import { chat, type ChatMessage, type Usage } from "./gateway.js";
 import { toolSpec, type Tool } from "./tools.js";
+import type { AgentEvent, ToolCtx } from "./types.js";
 
 /**
  * The ReAct runtime — the core every kortex agent runs on.
@@ -9,26 +10,21 @@ import { toolSpec, type Tool } from "./tools.js";
  * 2022): the model REASONS about the task, takes an ACTION (a tool call),
  * OBSERVES the result, and loops until it can produce a final answer. We
  * implement this with native function-calling: while the model returns
- * tool_calls we execute them and feed the results back as observations; the
- * first turn with NO tool call is the final answer.
+ * tool_calls we execute them (handing each a shared ToolCtx: mutable state +
+ * usage + trace) and feed the results back; the first turn with NO tool call is
+ * the final answer.
  */
 
 const REACT_GUIDANCE = `You operate as a ReAct agent: REASON about the task, take ACTIONS by calling tools, OBSERVE the results, and repeat until you can give a complete final answer.
 - Briefly state your reasoning in the message content before a tool call (one or two sentences: what you're about to do and why).
-- Only call a tool when it genuinely helps — don't look up things you already know confidently.
+- Only call a tool when it genuinely helps.
 - When you have everything you need, STOP calling tools and write the final deliverable as your message with no tool call. That message is exactly what the user receives — no preamble, no meta-commentary.`;
-
-export interface ReactEvent {
-  type: "thought" | "action" | "observation" | "final";
-  text?: string;
-  tool?: string;
-  args?: string;
-}
 
 export interface ReactResult {
   answer: string;
   steps: number;
   usage: Usage;
+  state: Record<string, unknown>;
 }
 
 export interface RunReactOptions {
@@ -39,8 +35,10 @@ export interface RunReactOptions {
   maxSteps?: number;
   model?: string;
   maxTokens?: number;
-  onEvent?: (e: ReactEvent) => void;
+  onEvent?: (e: AgentEvent) => void;
   usage?: Usage;
+  /** Shared scratch pad tools read/write (blog_outline, blog_post, …). */
+  state?: Record<string, unknown>;
 }
 
 interface ToolCall {
@@ -50,6 +48,8 @@ interface ToolCall {
 
 export async function runReactAgent(o: RunReactOptions): Promise<ReactResult | null> {
   const usage: Usage = o.usage ?? { inTok: 0, outTok: 0, calls: 0 };
+  const state = o.state ?? {};
+  const ctx: ToolCtx = { state, usage, onEvent: o.onEvent };
   const maxSteps = o.maxSteps ?? 8;
   const specs = o.tools.map(toolSpec);
   const toolMap = new Map(o.tools.map((t) => [t.name, t]));
@@ -66,11 +66,10 @@ export async function runReactAgent(o: RunReactOptions): Promise<ReactResult | n
 
     if (calls.length === 0) {
       o.onEvent?.({ type: "final", text: content });
-      return { answer: content, steps: step + 1, usage };
+      return { answer: content, steps: step + 1, usage, state };
     }
 
     if (content) o.onEvent?.({ type: "thought", text: content });
-    // Echo the assistant turn (with its tool_calls) back into the transcript.
     messages.push({ role: "assistant", content: content || null, tool_calls: msg.tool_calls });
 
     for (const call of calls) {
@@ -82,13 +81,13 @@ export async function runReactAgent(o: RunReactOptions): Promise<ReactResult | n
       } else {
         try {
           const parsed = JSON.parse(call.function.arguments || "{}") as Record<string, unknown>;
-          result = String(await tool.run(parsed, o.cfg));
+          result = String(await tool.run(parsed, o.cfg, ctx));
         } catch (e) {
           result = `Error running ${call.function.name}: ${e instanceof Error ? e.message : String(e)}`;
         }
       }
       o.onEvent?.({ type: "observation", tool: call.function.name, text: result });
-      messages.push({ role: "tool", tool_call_id: call.id, content: result.slice(0, 8000) });
+      messages.push({ role: "tool", tool_call_id: call.id, content: result.slice(0, 12000) });
     }
   }
 
@@ -97,5 +96,5 @@ export async function runReactAgent(o: RunReactOptions): Promise<ReactResult | n
   const msg = await chat(o.cfg, { messages, model: o.model, maxTokens: o.maxTokens ?? 3000 }, usage);
   const answer = typeof msg?.content === "string" ? msg.content : "";
   o.onEvent?.({ type: "final", text: answer });
-  return { answer, steps: maxSteps, usage };
+  return { answer, steps: maxSteps, usage, state };
 }

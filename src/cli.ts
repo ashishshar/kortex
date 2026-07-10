@@ -6,7 +6,7 @@ import chalk from "chalk";
 import { loadConfig, saveConfig } from "./config.js";
 import { listAgents, getAgent } from "./registry.js";
 import { orchestrate } from "./orchestrator.js";
-import type { ReactEvent } from "./react.js";
+import type { AgentEvent } from "./types.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8")) as { version: string };
@@ -30,11 +30,12 @@ Every agent is a ReAct agent: it reasons, calls tools, observes results, and rep
 const tty = (): boolean => !!process.stdout.isTTY;
 const human = (n: number): string => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
-/** Live ReAct trace: reasoning, actions, observations, as they happen. */
-function onEvent(e: ReactEvent): void {
+/** Live ReAct trace: reasoning, actions, observations, and pipeline stages. */
+function onEvent(e: AgentEvent): void {
   if (e.type === "thought" && e.text) console.log(chalk.dim(`  🧠 ${e.text.trim().replace(/\s+/g, " ").slice(0, 240)}`));
   else if (e.type === "action") console.log(chalk.cyan(`  ⚡ ${e.tool}(${(e.args || "").replace(/\s+/g, " ").slice(0, 120)})`));
-  else if (e.type === "observation" && e.text) console.log(chalk.dim(`  👁  ${e.text.trim().replace(/\s+/g, " ").slice(0, 160)}…`));
+  else if (e.type === "stage" && e.text) console.log(chalk.yellow(`  » ${e.text.trim()}`));
+  else if (e.type === "observation" && e.text) console.log(chalk.dim(`  👁  ${e.text.trim().replace(/\s+/g, " ").slice(0, 140)}…`));
 }
 
 async function main(): Promise<void> {

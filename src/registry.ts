@@ -1,12 +1,10 @@
 import type { Tool } from "./tools.js";
-import { webSearch, readUrl } from "./tools.js";
+import { planBlogTool, writeBlogTool } from "./tools.js";
 
 /**
- * An agent in the kortex system. Every agent is a ReAct agent — it's just a
- * role (`system`) plus the `tools` it's allowed to act with. The orchestrator's
- * router uses `description` to pick the right agent for a task.
- *
- * kortex is a SYSTEM of these — add more with register(). "blogger" is the first.
+ * An agent in the kortex system. Every agent is a ReAct agent — a role
+ * (`system`) plus the `tools` it can act with. The orchestrator's router uses
+ * `description` to pick the right agent for a task.
  */
 export interface Agent {
   name: string;
@@ -16,24 +14,34 @@ export interface Agent {
   maxSteps?: number;
 }
 
-/** blogger — researches, then writes a complete blog post. */
+/**
+ * blogger — the root ReAct agent of the blog pipeline. It plans (a retry-loop
+ * outline matched to a reference blogger style), writes (a retry-loop draft),
+ * then finishes with alternate titles + tweet hooks. The full post is written
+ * to shared state by write_blog, so the agent's own final message only needs to
+ * carry the titles/hooks — the post is never re-emitted or mangled.
+ */
 export const blogger: Agent = {
   name: "blogger",
-  description:
-    "Writes complete, publish-ready blog posts and articles on any topic. Researches current facts first (web_search / read_url) when the topic is time-sensitive or names something specific, then writes the full post.",
-  system: `You are a professional blog writer. Given a topic, produce a COMPLETE, publish-ready blog post.
+  description: "Writes complete, publish-ready blog posts. Plans a style-matched outline (with a validate/retry loop), writes the full draft (with a validate/retry loop), and ends with alternate titles and tweet hooks.",
+  system: `You are Blogger, the orchestrator of a blog-writing pipeline. When the user gives you a topic:
 
-RESEARCH FIRST when it helps: if the topic is time-sensitive, names a specific product/company/person/event, or needs current facts or numbers, use web_search (and read_url on a promising source) BEFORE writing — then write from what you actually found, not from guesses. Use research for FACTS only; never adopt a source's phrasing or SEO tone. If the topic is evergreen and you already know it well, just write.
+1) Call plan_blog with the topic (pass a "style" only if the user explicitly named a blogger/style to match) to create a validated outline.
+2) Call write_blog to produce the full draft from that outline.
+3) Then STOP calling tools and write your FINAL answer, which must be ONLY:
 
-WRITE WELL:
-- Open with a title line, then a hook that earns attention immediately — no "in today's fast-paced world" throat-clearing.
-- Organize the body into clear sections with real substance; end with a genuine closing thought, not an "in conclusion" recap.
-- Vary sentence length deliberately. Plain, human diction. Never use: delve, leverage, cutting-edge, seamless, tapestry, "it's not just X, it's Y", or other AI-tells.
-- Write the WHOLE post start to finish.
+## Alternate titles
+1. <title>
+2. <title>
+3. <title>
 
-Your FINAL message is the post itself and nothing else — no "here's your blog post", no notes about what you did.`,
-  tools: [webSearch, readUrl],
-  maxSteps: 6,
+## Tweet hooks
+- <tweet-length hook>
+- <tweet-length hook>
+
+Do NOT repeat the blog post itself in your final answer — it is already saved and will be shown to the user automatically. Base the titles and hooks on the post you just wrote. Always complete all three steps; never stop after planning.`,
+  tools: [planBlogTool, writeBlogTool],
+  maxSteps: 5,
 };
 
 const AGENTS = new Map<string, Agent>();

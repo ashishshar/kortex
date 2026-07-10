@@ -1,17 +1,17 @@
 import type { KortexConfig } from "./config.js";
 import { chat, type Usage } from "./gateway.js";
-import { runReactAgent, type ReactEvent } from "./react.js";
+import { runReactAgent } from "./react.js";
 import { getAgent, listAgents, type Agent } from "./registry.js";
+import type { AgentEvent } from "./types.js";
 
 /**
- * The orchestrator — the "kortex" (routing cortex) over the agents. For now it
- * routes a task to the single best-fit agent via a cheap classification call,
- * then runs that agent's ReAct loop. As the system grows this is where
- * multi-agent plans (sequential / parallel / delegation) will live.
+ * The orchestrator — the routing "cortex" over the agents. Routes a task to the
+ * best-fit agent, then runs that agent's ReAct loop with a shared state object.
+ * If an agent produced a large deliverable in state (e.g. `blog_post`), the
+ * final output is assembled from state + the agent's final message — so a big
+ * artifact is never re-emitted through the model.
  */
 
-/** Pick the best-fit agent for a task. One agent → use it. Otherwise a cheap
- * classification call; falls back to the first agent if routing is unclear. */
 export async function routeToAgent(cfg: KortexConfig, task: string, usage: Usage): Promise<Agent> {
   const agents = listAgents();
   if (agents.length <= 1) return agents[0];
@@ -38,11 +38,10 @@ export interface OrchestrateResult {
   usage: Usage;
 }
 
-/** Run a task: route to an agent (or use a named one), then run it as a ReAct agent. */
 export async function orchestrate(
   cfg: KortexConfig,
   task: string,
-  opts: { agent?: string; onEvent?: (e: ReactEvent) => void } = {},
+  opts: { agent?: string; onEvent?: (e: AgentEvent) => void } = {},
 ): Promise<OrchestrateResult | null> {
   const usage: Usage = { inTok: 0, outTok: 0, calls: 0 };
   let agent: Agent | undefined;
@@ -52,6 +51,8 @@ export async function orchestrate(
   } else {
     agent = await routeToAgent(cfg, task, usage);
   }
+
+  const state: Record<string, unknown> = {};
   const result = await runReactAgent({
     cfg,
     system: agent.system,
@@ -60,7 +61,13 @@ export async function orchestrate(
     maxSteps: agent.maxSteps,
     onEvent: opts.onEvent,
     usage,
+    state,
   });
   if (!result) return null;
-  return { agent: agent.name, answer: result.answer, usage };
+
+  // If the agent produced a large artifact in state, assemble the final output
+  // from it plus the agent's final message (titles/hooks) — don't re-emit it.
+  const post = typeof state.blog_post === "string" ? state.blog_post : "";
+  const answer = post ? `${post}\n\n---\n\n${result.answer}`.trim() : result.answer;
+  return { agent: agent.name, answer, usage };
 }
