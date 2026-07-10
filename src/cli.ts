@@ -19,7 +19,8 @@ function usage(): void {
   console.log(`
 ${chalk.bold("kortex")} v${pkg.version} — a system of ReAct agents
 
-  kortex "<task>"              route the task to the best agent and run it
+  kortex                       open an interactive agent session — just talk to it
+  kortex "<task>"              one-shot: route to the best agent, run it, exit
   kortex run <agent> "<task>"  run a specific agent by name
   kortex agents                list the available agents
   kortex login <key>           save your gateway API key
@@ -40,10 +41,11 @@ function onEvent(e: AgentEvent): void {
 }
 
 async function main(): Promise<void> {
-  if (!cmd || cmd === "--help" || cmd === "-h" || cmd === "help") {
+  if (cmd === "--help" || cmd === "-h" || cmd === "help") {
     usage();
     return;
   }
+  // Bare `kortex` (no command, no task) falls through to interactive chat below.
 
   if (cmd === "login") {
     const key = args[1];
@@ -68,6 +70,12 @@ async function main(): Promise<void> {
     console.error(chalk.red("No API key found."));
     console.error(`Run: ${chalk.bold("kortex login <your-key>")}`);
     process.exit(1);
+  }
+
+  // Bare `kortex` → interactive agent session (like wryt/nexel): just talk to it.
+  if (args.length === 0) {
+    await repl(cfg);
+    return;
   }
 
   let agentName: string | undefined;
@@ -95,6 +103,56 @@ async function main(): Promise<void> {
   console.log("\n" + result.answer + "\n");
   const total = result.usage.inTok + result.usage.outTok;
   console.log(chalk.dim(`◆ agent: ${result.agent} · ${human(total)} tokens · ${result.usage.calls} calls`));
+}
+
+/** Interactive agent session — bare `kortex`. Type a task, the right agent runs
+ * it (with a live ReAct trace), and the session keeps going. Like wryt/nexel. */
+async function repl(cfg: NonNullable<ReturnType<typeof loadConfig>>): Promise<void> {
+  const readline = await import("node:readline");
+  console.log(chalk.dim(`kortex v${pkg.version} · a system of ReAct agents`));
+  console.log(chalk.dim(`Just type a task — the right agent picks it up and runs it. "agents" lists them · "exit" quits.\n`));
+
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: chalk.cyan("kortex › ") });
+  const queue: string[] = [];
+  let processing = false;
+  let closed = false;
+  let done!: () => void;
+  const finished = new Promise<void>((resolve) => { done = resolve; });
+
+  const drain = async (): Promise<void> => {
+    if (processing) return;
+    processing = true;
+    while (queue.length > 0) {
+      const line = queue.shift()!.trim();
+      if (!line) continue;
+      const low = line.toLowerCase();
+      if (low === "exit" || low === "quit" || low === "q") { closed = true; break; }
+      if (low === "agents") {
+        for (const a of listAgents()) console.log(`  ${chalk.bold(a.name)}${chalk.dim(` — ${a.description}`)}`);
+        console.log();
+        continue;
+      }
+      const result = await orchestrate(cfg, line, { onEvent });
+      if (!result) {
+        console.error(chalk.red("Couldn't complete that (gateway error). Try again."));
+      } else {
+        console.log("\n" + result.answer + "\n");
+        const total = result.usage.inTok + result.usage.outTok;
+        console.log(chalk.dim(`◆ agent: ${result.agent} · ${human(total)} tokens · ${result.usage.calls} calls\n`));
+      }
+    }
+    processing = false;
+    if (closed) { done(); return; }
+    rl.prompt();
+  };
+
+  rl.on("line", (line) => { queue.push(line); void drain(); });
+  rl.on("close", () => { closed = true; if (!processing) done(); });
+  rl.prompt();
+
+  await finished;
+  console.log(chalk.dim("bye"));
+  process.exit(0);
 }
 
 main().catch((err) => {
