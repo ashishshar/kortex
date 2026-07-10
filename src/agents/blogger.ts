@@ -1,7 +1,7 @@
 import type { Agent } from "../agent.js";
 import type { Tool } from "../tools.js";
 import type { BlogStyle } from "../library.js";
-import { robustPlan, robustWrite, matchStyle } from "../blog-pipeline.js";
+import { robustPlan, robustWrite, matchStyle, pickStyle } from "../blog-pipeline.js";
 
 /**
  * blogger — the first root agent. A self-contained module: its Agent definition
@@ -29,7 +29,10 @@ const planBlogTool: Tool = {
   run: async (args, cfg, ctx) => {
     const topic = String(args.topic ?? "").trim();
     if (!topic) return "No topic provided.";
-    const style = matchStyle(topic, args.style ? String(args.style) : undefined);
+    // Smart per-topic style selection (the model picks the best-fit writer for
+    // the genre/sector), not the old keyword default that fell to Housel.
+    const style = await pickStyle(cfg, topic, args.style ? String(args.style) : undefined, ctx.usage);
+    ctx.onEvent?.({ type: "stage", text: `matched writing style: ${style.name}` });
     const outline = await robustPlan(cfg, topic, style, ctx);
     ctx.state.blog_outline = outline;
     ctx.state.blog_style = style.name;

@@ -1,7 +1,7 @@
 import type { KortexConfig } from "./config.js";
 import { chat, type Usage } from "./gateway.js";
 import type { AgentEvent } from "./types.js";
-import { matchStyle, type BlogStyle } from "./library.js";
+import { matchStyle, pickStyle, type BlogStyle } from "./library.js";
 
 /**
  * The blog pipeline — the deterministic core behind the blogger's plan_blog /
@@ -126,4 +126,4 @@ export async function robustWrite(cfg: KortexConfig, outline: string, style: Blo
   return post;
 }
 
-export { matchStyle };
+export { matchStyle, pickStyle };

@@ -1,6 +1,6 @@
 {
   "name": "@ashish-tradex/kortex",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A system of ReAct agents — each reasons and acts (tool use) to complete a task, coordinated by a router. Same hosted-gateway family as wryt/nexel.",
   "type": "module",
   "bin": {

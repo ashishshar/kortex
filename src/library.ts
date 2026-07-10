@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { KortexConfig } from "./config.js";
+import { chat, type Usage } from "./gateway.js";
 
 /**
  * Reference blogger-style library. The Planner and Writer match the outline
@@ -98,4 +100,49 @@ export function matchStyle(topic: string, requested?: string): BlogStyle {
     }
   }
   return best;
+}
+
+/** A one-line descriptor of a style for the router: its title heading + a few
+ * keywords (what this writer's voice is good for). */
+function styleDescriptor(s: BlogStyle): string {
+  const title = (s.body.match(/^#\s*(.+)$/m)?.[1] ?? s.name.replace(/^blog-/, "").replace(/-/g, " ")).trim();
+  const kw = s.keywords.slice(0, 8).join(", ");
+  return `${title}${kw ? ` — good for: ${kw}` : ""}`.replace(/\s+/g, " ").slice(0, 200);
+}
+
+/**
+ * Pick the best-fit writer style for a topic using the MODEL, not keyword
+ * overlap — so a horror topic gets a storyteller, a trading/AI topic gets an
+ * analytical voice, etc., instead of everything defaulting to whichever style
+ * happens to be first. Honors an explicit `requested` style (no call needed).
+ * Falls back to the keyword matcher if the router call fails or is unavailable.
+ */
+export async function pickStyle(cfg: KortexConfig, topic: string, requested: string | undefined, usage: Usage): Promise<BlogStyle> {
+  const styles = loadBlogStyles();
+  if (styles.length === 0) return GENERIC_STYLE;
+  if (requested) {
+    const r = requested.toLowerCase().replace(/\s+/g, "-");
+    const hit = styles.find((s) => s.name.includes(r) || r.includes(s.name.replace(/^blog-/, "")));
+    if (hit) return hit;
+  }
+  if (styles.length === 1) return styles[0];
+  const menu = styles.map((s) => `- ${s.name}: ${styleDescriptor(s)}`).join("\n");
+  const msg = await chat(
+    cfg,
+    {
+      messages: [
+        {
+          role: "system",
+          content: `Choose which writer's VOICE best fits a blog topic — pick the single best-fit for the topic's genre/sector (a narrative topic wants a storyteller; an analytical/tech/finance topic wants an analytical voice; a persuasion topic wants a punchy marketer; etc.). Reply with ONLY the exact style name from the list, nothing else.\n\nSTYLES:\n${menu}`,
+        },
+        { role: "user", content: `TOPIC: ${topic}` },
+      ],
+      maxTokens: 30,
+      temperature: 0,
+    },
+    usage,
+  );
+  const pick = typeof msg?.content === "string" ? msg.content.trim().toLowerCase() : "";
+  const hit = styles.find((s) => pick.includes(s.name) || s.name.includes(pick.replace(/\s+/g, "-")));
+  return hit ?? matchStyle(topic, requested); // fall back to keyword match on a bad/empty reply
 }
