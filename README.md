@@ -40,7 +40,36 @@ turn with no tool call is the final answer.
 
 ## Agents
 
-- **blogger** — researches (web search / read a page) then writes a complete,
-  publish-ready blog post.
+kortex is a system of **many root agents**. Each is self-contained.
 
-More agents are just a role + a set of tools — see `src/registry.ts`.
+- **blogger** — plans a style-matched outline (validate/retry loop), writes the
+  full draft (validate/retry loop), ends with alternate titles + tweet hooks.
+
+### Adding a root agent
+
+Each root agent is one module under `src/agents/` holding its `Agent` definition
+and any agent-specific tools (see `src/agents/blogger.ts` for the shape). Then
+register it in `src/agents/index.ts`:
+
+```ts
+import { <name> } from "./<name>.js";
+register(<name>);
+```
+
+The router picks between all registered agents by their `description` — no other
+wiring needed.
+
+## Layout
+
+```
+src/
+  agent.ts          # the Agent type + registry (register / getAgent / listAgents)
+  react.ts          # the shared ReAct runtime
+  tools.ts          # shared tools (web_search, read_url) + the Tool interface
+  orchestrator.ts   # routes a task to the best-fit agent, runs it
+  library.ts        # reference blogger-style loader (shared resource)
+  agents/
+    index.ts        # registers every root agent
+    blogger.ts      # a root agent: its Agent def + its own tools
+  blog-pipeline.ts  # the blogger's plan/write loops
+```

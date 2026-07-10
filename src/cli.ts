@@ -4,7 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 import { loadConfig, saveConfig } from "./config.js";
-import { listAgents, getAgent } from "./registry.js";
+import { listAgents, getAgent } from "./agent.js";
+import "./agents/index.js"; // registers all root agents
 import { orchestrate } from "./orchestrator.js";
 import type { AgentEvent } from "./types.js";
 

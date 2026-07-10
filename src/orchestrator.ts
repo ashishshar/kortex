@@ -1,7 +1,8 @@
 import type { KortexConfig } from "./config.js";
 import { chat, type Usage } from "./gateway.js";
 import { runReactAgent } from "./react.js";
-import { getAgent, listAgents, type Agent } from "./registry.js";
+import { getAgent, listAgents, type Agent } from "./agent.js";
+import "./agents/index.js"; // registers all root agents
 import type { AgentEvent } from "./types.js";
 
 /**
