@@ -1,0 +1,36 @@
+{
+  "name": "@ashish-tradex/kortex",
+  "version": "0.1.0",
+  "description": "A system of ReAct agents — each reasons and acts (tool use) to complete a task, coordinated by a router. Same hosted-gateway family as wryt/nexel.",
+  "type": "module",
+  "bin": {
+    "kortex": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "cli",
+    "ai",
+    "agent",
+    "react",
+    "multi-agent",
+    "orchestration"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.4.0"
+  }
+}
