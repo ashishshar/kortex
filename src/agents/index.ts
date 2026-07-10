@@ -1,5 +1,6 @@
 import { register } from "../agent.js";
 import { blogger } from "./blogger.js";
+import { resume } from "./resume.js";
 
 /**
  * The roster of root agents. Importing this module registers them all.
@@ -11,6 +12,7 @@ import { blogger } from "./blogger.js";
  * The orchestrator's router will pick it up automatically by its description.
  */
 register(blogger);
+register(resume);
 
 // import { <next> } from "./<next>.js";
 // register(<next>);

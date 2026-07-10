@@ -53,7 +53,9 @@ export async function orchestrate(
     agent = await routeToAgent(cfg, task, usage);
   }
 
-  const state: Record<string, unknown> = {};
+  // Seed shared state with the raw request so agents (e.g. resume) can read the
+  // user's material without the model re-passing it through a tool arg.
+  const state: Record<string, unknown> = { user_input: task };
   const result = await runReactAgent({
     cfg,
     system: agent.system,
@@ -64,11 +66,21 @@ export async function orchestrate(
     usage,
     state,
   });
-  if (!result) return null;
 
-  // If the agent produced a large artifact in state, assemble the final output
-  // from it plus the agent's final message (titles/hooks) — don't re-emit it.
-  const post = typeof state.blog_post === "string" ? state.blog_post : "";
-  const answer = post ? `${post}\n\n---\n\n${result.answer}`.trim() : result.answer;
+  // Generic artifact handling — the agent DECLARES its artifact key; the
+  // orchestrator never names a specific agent's internal state.
+  const artifact = agent.artifactKey && typeof state[agent.artifactKey] === "string" ? (state[agent.artifactKey] as string) : "";
+
+  // SALVAGE: if the loop failed on a LATE call but a big artifact was already
+  // completed in state, return the artifact rather than losing the whole run.
+  if (!result) {
+    if (artifact) return { agent: agent.name, answer: artifact, usage };
+    return null;
+  }
+
+  // Assemble the final output from the artifact plus the agent's short final
+  // message (titles/hooks for blogger, the save-confirmation for resume) — the
+  // big artifact is never re-emitted through the model.
+  const answer = artifact ? `${artifact}\n\n---\n\n${result.answer}`.trim() : result.answer;
   return { agent: agent.name, answer, usage };
 }

@@ -19,6 +19,12 @@ export interface Agent {
   tools: Tool[];
   /** Max ReAct steps before a forced wrap-up. Default 8. */
   maxSteps?: number;
+  /** If set, the state key holding this agent's large primary artifact (e.g.
+   * "blog_post", "cv_markdown"). The orchestrator shows that artifact plus the
+   * agent's short final message, so the artifact is never re-emitted through the
+   * model. Keeps the orchestrator generic — it never names a specific agent's
+   * internal keys. */
+  artifactKey?: string;
 }
 
 const AGENTS = new Map<string, Agent>();

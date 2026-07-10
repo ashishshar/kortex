@@ -61,7 +61,7 @@ const GENERIC_STYLE: BlogStyle = {
 ## Voice
 Plainspoken and direct. A knowledgeable person explaining something to a smart peer — not a lecture, not marketing.
 ## Structure
-Title, a short intro that states the point, 4-6 focused sections each making one clear move, a brief conclusion that lands the takeaway.
+Title, a short intro that states the point, a set of focused sections (as many as the argument needs — no fixed count) each making one clear move, a brief conclusion that lands the takeaway.
 ## Rhythm
 Vary sentence length. Mostly short-to-medium sentences; the occasional longer one for a nuanced point.
 ## Diction
