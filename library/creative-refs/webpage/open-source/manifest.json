@@ -1,0 +1,19 @@
+{
+  "id": "webpage-open-source",
+  "category": "open-source",
+  "description": "Open source",
+  "match": [
+    "open source",
+    "github",
+    "oss",
+    "self-host"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "oss"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

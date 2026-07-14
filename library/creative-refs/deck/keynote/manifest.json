@@ -1,0 +1,16 @@
+{
+  "id": "deck-keynote",
+  "category": "keynote",
+  "description": "Keynote talk",
+  "match": [
+    "keynote",
+    "talk",
+    "conference"
+  ],
+  "categoryHints": [
+    "deck-cat-keynote-talk"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

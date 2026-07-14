@@ -1,0 +1,19 @@
+{
+  "id": "webpage-community",
+  "category": "community",
+  "description": "Community",
+  "match": [
+    "community",
+    "members",
+    "forum",
+    "club"
+  ],
+  "categoryHints": [
+    "webpage-cat-waitlist",
+    "community"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

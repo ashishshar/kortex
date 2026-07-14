@@ -1,0 +1,21 @@
+{
+  "id": "webpage-event-webinar",
+  "category": "event-webinar",
+  "description": "Live webinar / event page",
+  "match": [
+    "webinar",
+    "event",
+    "workshop",
+    "register",
+    "session",
+    "live"
+  ],
+  "categoryHints": [
+    "webpage-cat-event",
+    "event"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

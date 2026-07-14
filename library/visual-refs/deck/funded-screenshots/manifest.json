@@ -1,0 +1,35 @@
+{
+  "id": "funded-screenshots",
+  "description": "Real public pitch-deck screenshots (Airbnb 2008, Buffer seed, LinkedIn Series B analysis) + modern investor-template previews — visual ground truth for theme + composition",
+  "match": [
+    "pitch",
+    "investor",
+    "seed",
+    "series a",
+    "series b",
+    "fundraise",
+    "startup deck",
+    "vc",
+    "raise",
+    "buffer",
+    "airbnb",
+    "linkedin"
+  ],
+  "categoryHints": ["deck-cat-pitch", "pitch"],
+  "priority": 12,
+  "images": [
+    "airbnb-cover.jpeg",
+    "airbnb-problem.jpeg",
+    "airbnb-market.jpeg",
+    "airbnb-competition.jpeg",
+    "buffer-title.webp",
+    "buffer-competition.webp",
+    "buffer-business-model.webp",
+    "linkedin-elevator.webp",
+    "linkedin-competition.webp",
+    "modern-buffer-style-preview.png",
+    "modern-brutalist-preview.png"
+  ],
+  "dnaFile": "dna.md",
+  "maxImages": 5
+}

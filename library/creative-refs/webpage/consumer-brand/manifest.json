@@ -1,0 +1,19 @@
+{
+  "id": "webpage-consumer-brand",
+  "category": "consumer-brand",
+  "description": "Consumer brand",
+  "match": [
+    "brand",
+    "lifestyle",
+    "consumer",
+    "cpg"
+  ],
+  "categoryHints": [
+    "webpage-cat-ecommerce",
+    "brand"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

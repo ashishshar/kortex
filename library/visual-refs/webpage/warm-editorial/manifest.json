@@ -1,0 +1,10 @@
+{
+  "id": "warm-editorial",
+  "description": "Wireframe fallback — prefer best-landing-screenshots",
+  "match": ["wireframe"],
+  "categoryHints": [],
+  "priority": 1,
+  "images": ["01-full-page.png"],
+  "dnaFile": "dna.md",
+  "maxImages": 1
+}

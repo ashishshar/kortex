@@ -1,0 +1,19 @@
+{
+  "id": "webpage-ecommerce",
+  "category": "ecommerce",
+  "description": "Product ecommerce",
+  "match": [
+    "shop",
+    "store",
+    "buy",
+    "product",
+    "commerce"
+  ],
+  "categoryHints": [
+    "webpage-cat-ecommerce"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

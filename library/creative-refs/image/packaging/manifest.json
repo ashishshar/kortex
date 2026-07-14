@@ -1,0 +1,17 @@
+{
+  "id": "image-packaging",
+  "category": "packaging",
+  "description": "Packaging",
+  "match": [
+    "box",
+    "label",
+    "packaging",
+    "unboxing"
+  ],
+  "categoryHints": [
+    "image-cat-product"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "deck-launch-deck",
+  "category": "launch-deck",
+  "description": "Launch readout",
+  "match": [
+    "launch",
+    "gtm",
+    "go to market"
+  ],
+  "categoryHints": [
+    "deck-cat-launch"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

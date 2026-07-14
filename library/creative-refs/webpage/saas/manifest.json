@@ -1,0 +1,20 @@
+{
+  "id": "webpage-saas",
+  "category": "saas",
+  "description": "SaaS product landing",
+  "match": [
+    "saas",
+    "b2b",
+    "software",
+    "platform",
+    "dashboard"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "saas"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

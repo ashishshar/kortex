@@ -1,0 +1,16 @@
+{
+  "id": "image-editorial",
+  "category": "editorial",
+  "description": "Editorial portrait-ish",
+  "match": [
+    "editorial",
+    "magazine",
+    "portrait"
+  ],
+  "categoryHints": [
+    "image-cat-photoreal"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

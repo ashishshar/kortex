@@ -1,0 +1,18 @@
+{
+  "id": "image-lifestyle",
+  "category": "lifestyle",
+  "description": "Lifestyle",
+  "match": [
+    "lifestyle",
+    "people hands",
+    "everyday",
+    "home"
+  ],
+  "categoryHints": [
+    "image-cat-photoreal",
+    "lifestyle"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "webpage-docs-product",
+  "category": "docs-product",
+  "description": "Docs-led product",
+  "match": [
+    "docs",
+    "developer",
+    "api",
+    "documentation"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "docs"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

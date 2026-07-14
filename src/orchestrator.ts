@@ -1,9 +1,10 @@
 import type { KortexConfig } from "./config.js";
-import { chat, type Usage } from "./gateway.js";
+import { chat, type ContentPart, type Usage } from "./gateway.js";
 import { runReactAgent } from "./react.js";
 import { getAgent, listAgents, type Agent } from "./agent.js";
 import "./agents/index.js"; // registers all root agents
-import type { AgentEvent } from "./types.js";
+import type { AgentEvent, ConversationTurn } from "./types.js";
+import { findFilePath, findImagePath, readTextFromFile, readImageAsDataUrl } from "./read-file.js";
 
 /**
  * The orchestrator — the routing "cortex" over the agents. Routes a task to the
@@ -13,15 +14,19 @@ import type { AgentEvent } from "./types.js";
  * artifact is never re-emitted through the model.
  */
 
-export async function routeToAgent(cfg: KortexConfig, task: string, usage: Usage): Promise<Agent> {
+export async function routeToAgent(cfg: KortexConfig, task: string, usage: Usage, history: ConversationTurn[] = []): Promise<Agent> {
   const agents = listAgents();
   if (agents.length <= 1) return agents[0];
   const menu = agents.map((a) => `- ${a.name}: ${a.description}`).join("\n");
+  const recent = history.slice(-3);
+  const ctxNote = recent.length
+    ? `\n\nCONVERSATION SO FAR (most recent last), and which agent handled each:\n${recent.map((t) => `- [${t.agent}] ${t.user.replace(/\s+/g, " ").slice(0, 160)}`).join("\n")}\n\nStickiness rule: ONLY if the NEW request is a follow-up/refinement of the previous one (e.g. "make it shorter", "try another", "translate it") route it to the SAME agent that handled it. But if the NEW request is a DIFFERENT KIND of task — a different medium or intent (e.g. a private dating text vs a tweet, a résumé vs a caption, "what do I reply to my match" after a blog post) — IGNORE the history and route purely by the new request's own content. Judge the new request on its own words first.`
+    : "";
   const msg = await chat(
     cfg,
     {
       messages: [
-        { role: "system", content: `Route the user's request to the single best-fit agent. Reply with ONLY the agent's name, nothing else.\n\nAGENTS:\n${menu}` },
+        { role: "system", content: `Route the user's request to the single best-fit agent. Reply with ONLY the agent's name, nothing else.\n\nAGENTS:\n${menu}${ctxNote}` },
         { role: "user", content: task },
       ],
       maxTokens: 10,
@@ -42,29 +47,66 @@ export interface OrchestrateResult {
 export async function orchestrate(
   cfg: KortexConfig,
   task: string,
-  opts: { agent?: string; onEvent?: (e: AgentEvent) => void } = {},
+  opts: { agent?: string; onEvent?: (e: AgentEvent) => void; ask?: (prompt: string, o?: { multiline?: boolean }) => Promise<string>; history?: ConversationTurn[]; profile?: string } = {},
 ): Promise<OrchestrateResult | null> {
   const usage: Usage = { inTok: 0, outTok: 0, calls: 0 };
+  const history = opts.history ?? [];
   let agent: Agent | undefined;
   if (opts.agent) {
     agent = getAgent(opts.agent);
     if (!agent) return null;
   } else {
-    agent = await routeToAgent(cfg, task, usage);
+    agent = await routeToAgent(cfg, task, usage, history);
   }
 
   // Seed shared state with the raw request so agents (e.g. resume) can read the
-  // user's material without the model re-passing it through a tool arg.
-  const state: Record<string, unknown> = { user_input: task };
+  // user's material without the model re-passing it through a tool arg — and the
+  // user PROFILE (loaded from their machine by the caller) so every pipeline can
+  // write with the sender's real context and voice instead of stranger-copy.
+  const state: Record<string, unknown> = { user_input: task, user_profile: opts.profile ?? "" };
+
+  // Generic file/image ingestion — ANY agent, not just résumé. If the task
+  // mentions a real local file, read it in automatically: a document's text is
+  // folded into the task text; an image is attached as a real multimodal
+  // content part so a vision-capable model actually SEES it (a caption/design
+  // review/product-shot request can reference a real screenshot or photo).
+  let reactInput: string | ContentPart[] = task;
+  const imagePath = findImagePath(task);
+  if (imagePath) {
+    const img = readImageAsDataUrl(imagePath);
+    if (img.ok) {
+      opts.onEvent?.({ type: "stage", text: `attached image: ${imagePath}` });
+      reactInput = [{ type: "text", text: task }, { type: "image_url", image_url: { url: img.dataUrl } }];
+    } else if (img.error) {
+      opts.onEvent?.({ type: "stage", text: `couldn't read image ${imagePath}: ${img.error}` });
+    }
+  } else {
+    const filePath = findFilePath(task);
+    if (filePath) {
+      const f = await readTextFromFile(filePath);
+      if (f.ok && f.text) {
+        opts.onEvent?.({ type: "stage", text: `attached file: ${filePath} (${f.text.length} chars)` });
+        const withFile = `${task}\n\n<attached_file path="${filePath}">\n${f.text.slice(0, 12000)}\n</attached_file>`;
+        reactInput = withFile;
+        state.user_input = withFile; // keep state.user_input in sync for tools that read it directly
+      } else if (f.error) {
+        opts.onEvent?.({ type: "stage", text: `couldn't read ${filePath}: ${f.error}` });
+      }
+    }
+  }
+
   const result = await runReactAgent({
     cfg,
     system: agent.system,
     tools: agent.tools,
-    input: task,
+    input: reactInput,
     maxSteps: agent.maxSteps,
     onEvent: opts.onEvent,
     usage,
     state,
+    ask: opts.ask,
+    history,
+    requireStateKey: agent.artifactKey,
   });
 
   // Generic artifact handling — the agent DECLARES its artifact key; the

@@ -1,0 +1,17 @@
+{
+  "id": "video-sports-action",
+  "category": "sports-action",
+  "description": "Sports / action",
+  "match": [
+    "sports",
+    "running",
+    "fitness"
+  ],
+  "categoryHints": [
+    "video-cat-cinematic",
+    "sports"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

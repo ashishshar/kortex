@@ -1,0 +1,19 @@
+{
+  "id": "webpage-b2b-services",
+  "category": "b2b-services",
+  "description": "B2B services",
+  "match": [
+    "b2b",
+    "enterprise",
+    "services",
+    "solutions"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "b2b"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

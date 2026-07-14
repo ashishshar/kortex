@@ -1,0 +1,17 @@
+{
+  "id": "pitch-seed",
+  "description": "Composition wireframes (fallback) — prefer funded-screenshots pack for real public deck photos",
+  "match": ["wireframe", "layout board"],
+  "categoryHints": [],
+  "priority": 1,
+  "images": [
+    "01-title-clarity.png",
+    "02-problem-three-frictions.png",
+    "03-traction-honest.png",
+    "04-market-bottom-up.png",
+    "05-competition-matrix.png",
+    "06-ask-concrete.png"
+  ],
+  "dnaFile": "dna.md",
+  "maxImages": 4
+}

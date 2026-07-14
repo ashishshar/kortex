@@ -1,0 +1,17 @@
+{
+  "id": "deck-vision",
+  "category": "vision",
+  "description": "Vision / strategy",
+  "match": [
+    "vision",
+    "strategy",
+    "future"
+  ],
+  "categoryHints": [
+    "deck-cat-executive",
+    "vision"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

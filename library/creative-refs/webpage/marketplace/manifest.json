@@ -1,0 +1,18 @@
+{
+  "id": "webpage-marketplace",
+  "category": "marketplace",
+  "description": "Marketplace two-sided",
+  "match": [
+    "marketplace",
+    "sellers",
+    "buyers",
+    "network"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

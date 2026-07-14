@@ -1,0 +1,17 @@
+{
+  "id": "video-fashion-walk",
+  "category": "fashion-walk",
+  "description": "Fashion motion",
+  "match": [
+    "fashion",
+    "walk",
+    "lookbook"
+  ],
+  "categoryHints": [
+    "video-cat-cinematic",
+    "fashion"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

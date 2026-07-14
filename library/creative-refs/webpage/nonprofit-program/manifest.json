@@ -1,0 +1,18 @@
+{
+  "id": "webpage-nonprofit-program",
+  "category": "nonprofit-program",
+  "description": "Program / NGO",
+  "match": [
+    "program",
+    "ngo",
+    "initiative",
+    "impact"
+  ],
+  "categoryHints": [
+    "webpage-cat-donation"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

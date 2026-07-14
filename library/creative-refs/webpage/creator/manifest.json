@@ -1,0 +1,19 @@
+{
+  "id": "webpage-creator",
+  "category": "creator",
+  "description": "Creator / newsletter",
+  "match": [
+    "creator",
+    "newsletter",
+    "substack",
+    "audience"
+  ],
+  "categoryHints": [
+    "webpage-cat-waitlist",
+    "creator"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

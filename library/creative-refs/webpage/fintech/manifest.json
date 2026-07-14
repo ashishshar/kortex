@@ -1,0 +1,20 @@
+{
+  "id": "webpage-fintech",
+  "category": "fintech",
+  "description": "Fintech / money",
+  "match": [
+    "finance",
+    "payments",
+    "banking",
+    "fintech",
+    "money"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "finance"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

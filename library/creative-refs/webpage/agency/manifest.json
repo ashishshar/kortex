@@ -1,0 +1,20 @@
+{
+  "id": "webpage-agency",
+  "category": "agency",
+  "description": "Agency / services",
+  "match": [
+    "agency",
+    "studio",
+    "services",
+    "hire",
+    "consulting"
+  ],
+  "categoryHints": [
+    "webpage-cat-portfolio",
+    "agency"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "webpage-mobile-app",
+  "category": "mobile-app",
+  "description": "Mobile app",
+  "match": [
+    "app",
+    "ios",
+    "android",
+    "mobile",
+    "download"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "app"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "webpage-waitlist",
+  "category": "waitlist",
+  "description": "Waitlist / early access",
+  "match": [
+    "waitlist",
+    "coming soon",
+    "early access",
+    "join list"
+  ],
+  "categoryHints": [
+    "webpage-cat-waitlist"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

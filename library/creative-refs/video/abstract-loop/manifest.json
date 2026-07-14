@@ -1,0 +1,17 @@
+{
+  "id": "video-abstract-loop",
+  "category": "abstract-loop",
+  "description": "Abstract loop",
+  "match": [
+    "loop",
+    "background video",
+    "ambient"
+  ],
+  "categoryHints": [
+    "video-cat-cinematic",
+    "abstract"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

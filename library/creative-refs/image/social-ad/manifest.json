@@ -1,0 +1,18 @@
+{
+  "id": "image-social-ad",
+  "category": "social-ad",
+  "description": "Social ad still",
+  "match": [
+    "ad",
+    "social",
+    "instagram ad",
+    "thumbnail"
+  ],
+  "categoryHints": [
+    "image-cat-brand",
+    "ad"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

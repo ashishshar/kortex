@@ -1,0 +1,19 @@
+{
+  "id": "webpage-studio-creative",
+  "category": "studio-creative",
+  "description": "Creative studio",
+  "match": [
+    "studio",
+    "film",
+    "design studio",
+    "production"
+  ],
+  "categoryHints": [
+    "webpage-cat-portfolio",
+    "studio"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

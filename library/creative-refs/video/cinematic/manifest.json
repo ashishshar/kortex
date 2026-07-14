@@ -1,0 +1,17 @@
+{
+  "id": "video-cinematic",
+  "category": "cinematic",
+  "description": "Cinematic short",
+  "match": [
+    "cinematic",
+    "film",
+    "drama",
+    "mood film"
+  ],
+  "categoryHints": [
+    "video-cat-cinematic"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

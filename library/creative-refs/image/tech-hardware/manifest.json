@@ -1,0 +1,18 @@
+{
+  "id": "image-tech-hardware",
+  "category": "tech-hardware",
+  "description": "Tech hardware",
+  "match": [
+    "hardware",
+    "device",
+    "gadget",
+    "laptop"
+  ],
+  "categoryHints": [
+    "image-cat-product",
+    "tech"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "deck-executive",
+  "category": "executive",
+  "description": "Executive update",
+  "match": [
+    "exec",
+    "board",
+    "update",
+    "quarterly"
+  ],
+  "categoryHints": [
+    "deck-cat-executive"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

@@ -3,6 +3,7 @@ import type { Tool } from "../tools.js";
 import type { BlogStyle } from "../library.js";
 import { gateway } from "../gateway.js";
 import { robustPlan, robustWrite, matchStyle, pickStyle } from "../blog-pipeline.js";
+import { freshnessNote } from "../freshness.js";
 
 /**
  * blogger — the first root agent. A self-contained module: its Agent definition
@@ -21,7 +22,7 @@ import { robustPlan, robustWrite, matchStyle, pickStyle } from "../blog-pipeline
  * that model judgment beats a regex gate. */
 const researchTopicTool: Tool = {
   name: "research_topic",
-  description: "Search the web for the LATEST data, statistics, news, or recent developments on the topic. Call this FIRST (before plan_blog) when the topic is time-sensitive or would benefit from current facts/numbers — 'latest', trends, recent events, fast-moving fields, anything dated. Skip it for evergreen topics. The findings are saved and used by the outline and the post.",
+  description: "Search the web for CURRENT, real data, statistics, news, or developments on the topic — use this to overcome your stale training knowledge. Call this FIRST (before plan_blog) whenever the topic touches a named entity, fact, statistic, or anything that could have changed since training. Skip only for a purely timeless/personal topic with no factual claims. The findings are saved and used by the outline and the post.",
   parameters: {
     type: "object",
     properties: { query: { type: "string", description: "A focused search query for the latest data on the topic." } },
@@ -91,9 +92,11 @@ const writeBlogTool: Tool = {
 export const blogger: Agent = {
   name: "blogger",
   description: "Writes complete, publish-ready blog posts. Plans a style-matched outline (with a validate/retry loop), writes the full draft (with a validate/retry loop), and ends with alternate titles and tweet hooks.",
-  system: `You are Blogger, the orchestrator of a blog-writing pipeline. When the user gives you a topic:
+  system: `You are Blogger, the orchestrator of a blog-writing pipeline. ${freshnessNote()}
 
-1) If the topic is time-sensitive or would benefit from current data/statistics/recent developments (anything with "latest", trends, recent events, fast-moving fields, or a year/date), call research_topic FIRST to gather the latest facts. Skip it for evergreen topics.
+When the user gives you a topic:
+
+1) Decide if research_topic is needed (see the freshness rule above) and call it FIRST if so, to gather real current facts before planning.
 2) Call plan_blog with the topic (pass a "style" only if the user explicitly named a blogger/style to match) to create a validated outline.
 3) Call write_blog to produce the full draft from that outline.
 4) Then STOP calling tools and write your FINAL answer, which must be ONLY:

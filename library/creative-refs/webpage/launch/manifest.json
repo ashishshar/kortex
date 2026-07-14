@@ -1,0 +1,18 @@
+{
+  "id": "webpage-launch",
+  "category": "launch",
+  "description": "Product launch",
+  "match": [
+    "launch",
+    "new release",
+    "announcing",
+    "ship"
+  ],
+  "categoryHints": [
+    "webpage-cat-launch"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

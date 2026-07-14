@@ -1,0 +1,18 @@
+{
+  "id": "webpage-portfolio",
+  "category": "portfolio",
+  "description": "Portfolio / personal",
+  "match": [
+    "portfolio",
+    "designer",
+    "case study",
+    "creative"
+  ],
+  "categoryHints": [
+    "webpage-cat-portfolio"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "webpage-internal-tool",
+  "category": "internal-tool",
+  "description": "Internal / ops tool",
+  "match": [
+    "internal",
+    "ops",
+    "admin",
+    "workflow tool"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

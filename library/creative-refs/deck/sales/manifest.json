@@ -1,0 +1,16 @@
+{
+  "id": "deck-sales",
+  "category": "sales",
+  "description": "Sales deck",
+  "match": [
+    "sales",
+    "enterprise deal",
+    "proposal"
+  ],
+  "categoryHints": [
+    "deck-cat-sales"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

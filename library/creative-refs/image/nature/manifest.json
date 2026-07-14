@@ -1,0 +1,18 @@
+{
+  "id": "image-nature",
+  "category": "nature",
+  "description": "Nature / outdoor",
+  "match": [
+    "nature",
+    "landscape",
+    "outdoor",
+    "garden"
+  ],
+  "categoryHints": [
+    "image-cat-photoreal",
+    "nature"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "webpage-ai-product",
+  "category": "ai-product",
+  "description": "AI product",
+  "match": [
+    "ai",
+    "agent",
+    "gpt",
+    "llm",
+    "copilot",
+    "mindbase"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "ai"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

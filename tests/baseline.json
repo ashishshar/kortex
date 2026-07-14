@@ -1,0 +1,96 @@
+{
+  "_comment": "Cost baseline from the 0.11.0 100-test run (2026-07-11). avgTokensK = per-test average; maxTokensK = per-test WARN ceiling (~1.2x observed max). Update deliberately after intentional pipeline changes, never to silence a warning.",
+  "version": "0.11.0",
+  "agents": {
+    "resume": {
+      "avgTokensK": 80.6,
+      "maxTokensK": 118,
+      "avgCalls": 15.6
+    },
+    "blogger": {
+      "avgTokensK": 67.2,
+      "maxTokensK": 136,
+      "avgCalls": 14.8
+    },
+    "email": {
+      "avgTokensK": 44.4,
+      "maxTokensK": 85,
+      "avgCalls": 13.8
+    },
+    "tagline": {
+      "avgTokensK": 39.0,
+      "maxTokensK": 70,
+      "avgCalls": 9.3
+    },
+    "dating": {
+      "avgTokensK": 28.7,
+      "maxTokensK": 53,
+      "avgCalls": 9.8
+    },
+    "instagram": {
+      "avgTokensK": 19.7,
+      "maxTokensK": 40,
+      "avgCalls": 7.9
+    },
+    "linkedin": {
+      "avgTokensK": 19.5,
+      "maxTokensK": 40,
+      "avgCalls": 7.8
+    },
+    "twitter": {
+      "avgTokensK": 16.4,
+      "maxTokensK": 40,
+      "avgCalls": 7.1
+    },
+    "research": {
+      "avgTokensK": 80.0,
+      "maxTokensK": 140,
+      "avgCalls": 12
+    },
+    "image": {
+      "avgTokensK": 18.4,
+      "maxTokensK": 40,
+      "avgCalls": 6
+    },
+    "brainstorm": {
+      "avgTokensK": 38.9,
+      "maxTokensK": 70,
+      "avgCalls": 8
+    },
+    "language": {
+      "avgTokensK": 38.6,
+      "maxTokensK": 70,
+      "avgCalls": 10
+    },
+    "tutor": {
+      "avgTokensK": 41.1,
+      "maxTokensK": 75,
+      "avgCalls": 10
+    },
+    "story": {
+      "avgTokensK": 21.6,
+      "maxTokensK": 45,
+      "avgCalls": 6
+    },
+    "novel": {
+      "avgTokensK": 64.4,
+      "maxTokensK": 110,
+      "avgCalls": 10
+    },
+    "song": {
+      "avgTokensK": 37.6,
+      "maxTokensK": 70,
+      "avgCalls": 10
+    },
+    "deck": {
+      "avgTokensK": 61.5,
+      "maxTokensK": 110,
+      "avgCalls": 11
+    },
+    "webpage": {
+      "avgTokensK": 84.7,
+      "maxTokensK": 150,
+      "avgCalls": 11
+    }
+  }
+}

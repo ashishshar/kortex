@@ -1,0 +1,20 @@
+{
+  "id": "webpage-productivity",
+  "category": "productivity",
+  "description": "Productivity tool",
+  "match": [
+    "productivity",
+    "notes",
+    "tasks",
+    "workspace",
+    "research"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "productivity"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

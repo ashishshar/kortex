@@ -1,0 +1,17 @@
+{
+  "id": "image-brand",
+  "category": "brand",
+  "description": "Brand / identity mood",
+  "match": [
+    "brand",
+    "identity",
+    "logo space",
+    "moodboard"
+  ],
+  "categoryHints": [
+    "image-cat-brand"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

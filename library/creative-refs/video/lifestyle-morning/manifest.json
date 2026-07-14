@@ -1,0 +1,17 @@
+{
+  "id": "video-lifestyle-morning",
+  "category": "lifestyle-morning",
+  "description": "Lifestyle morning",
+  "match": [
+    "morning",
+    "routine",
+    "lifestyle video"
+  ],
+  "categoryHints": [
+    "video-cat-product",
+    "lifestyle"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

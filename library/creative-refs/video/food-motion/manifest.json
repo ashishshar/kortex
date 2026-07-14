@@ -1,0 +1,17 @@
+{
+  "id": "video-food-motion",
+  "category": "food-motion",
+  "description": "Food motion",
+  "match": [
+    "food video",
+    "cooking",
+    "steam"
+  ],
+  "categoryHints": [
+    "video-cat-cinematic",
+    "food"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

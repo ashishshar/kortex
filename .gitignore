@@ -2,3 +2,13 @@ node_modules
 dist
 *.log
 .npmrc-publish
+.DS_Store
+.env
+.env.*
+out/
+.scratch/
+*.pptx
+*.pdf
+*.docx
+resume.bak.*
+landing-page.html

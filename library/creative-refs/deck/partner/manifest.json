@@ -1,0 +1,17 @@
+{
+  "id": "deck-partner",
+  "category": "partner",
+  "description": "Partnership deck",
+  "match": [
+    "partner",
+    "co-sell",
+    "alliance"
+  ],
+  "categoryHints": [
+    "deck-cat-sales",
+    "partner"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

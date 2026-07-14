@@ -1,0 +1,19 @@
+{
+  "id": "webpage-local-business",
+  "category": "local-business",
+  "description": "Local business",
+  "match": [
+    "local",
+    "clinic",
+    "restaurant",
+    "studio",
+    "shop nearby"
+  ],
+  "categoryHints": [
+    "webpage-cat-local-business"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

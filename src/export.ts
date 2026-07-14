@@ -53,7 +53,7 @@ async function writeDocx(md: string, file: string): Promise<void> {
 /** Map characters the standard Helvetica (WinAnsi) font can't encode to safe
  * ASCII, and strip anything else outside Latin-1 — otherwise pdf-lib throws
  * (e.g. on "→" in "before→after", smart quotes, em dashes, exotic bullets). */
-function pdfSafe(s: string): string {
+export function pdfSafe(s: string): string {
   return s
     .replace(/[‘’‚‛]/g, "'")
     .replace(/[“”„]/g, '"')
@@ -110,16 +110,35 @@ async function writePdf(md: string, file: string): Promise<void> {
 }
 
 /**
- * Write `text` as `format` to `<dir>/<basename>.<ext>`. Backs up any existing
- * file to `<name>.bak.<ext>` first — a real, keepable deliverable should never
- * be silently destroyed by a re-run. Returns the full path.
+ * Turn arbitrary text (a title, a name) into a safe filename slug. */
+export function toSlug(text: string, fallback = "document"): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || fallback;
+}
+
+/**
+ * Resolve a basename that does not collide with ANY of the given extensions in
+ * `dir` — "sam-lee-resume", else "sam-lee-resume-2", "-3"… Checking all
+ * extensions JOINTLY keeps multi-format deliverables (a résumé's .pdf + .docx)
+ * on one shared basename instead of drifting apart across re-runs. This is why
+ * every export creates a NEW file per request instead of overwriting the last
+ * one — a user asking twice gets two deliverables, like browser downloads.
  */
-export async function exportToFile(text: string, format: FileFormat, basename: string, dir = process.cwd()): Promise<string> {
-  const slug = basename.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "document";
-  const file = path.join(dir, `${slug}.${format}`);
-  if (fs.existsSync(file)) {
-    try { fs.copyFileSync(file, path.join(dir, `${slug}.bak.${format}`)); } catch { /* best-effort backup */ }
+export function uniqueBasename(dir: string, slug: string, exts: string[]): string {
+  const collides = (base: string) => exts.some((e) => fs.existsSync(path.join(dir, `${base}.${e}`)));
+  if (!collides(slug)) return slug;
+  for (let n = 2; n < 1000; n++) {
+    if (!collides(`${slug}-${n}`)) return `${slug}-${n}`;
   }
+  return `${slug}-${Date.now()}`; // practically unreachable
+}
+
+/**
+ * Write `text` as `format` to `<dir>/<basename>.<ext>`. The caller is expected
+ * to have resolved a unique basename (uniqueBasename) so nothing is ever
+ * overwritten; this function writes exactly the path it is given.
+ */
+export async function exportToFile(text: string, format: FileFormat, basename: string, dir: string): Promise<string> {
+  const file = path.join(dir, `${toSlug(basename)}.${format}`);
   if (format === "docx") await writeDocx(text, file);
   else await writePdf(text, file);
   return file;

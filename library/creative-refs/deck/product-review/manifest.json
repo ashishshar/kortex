@@ -1,0 +1,16 @@
+{
+  "id": "deck-product-review",
+  "category": "product-review",
+  "description": "Product review",
+  "match": [
+    "product review",
+    "roadmap"
+  ],
+  "categoryHints": [
+    "deck-cat-executive",
+    "product"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

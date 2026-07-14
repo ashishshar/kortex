@@ -1,0 +1,17 @@
+{
+  "id": "video-tech-demo",
+  "category": "tech-demo",
+  "description": "Tech demo motion",
+  "match": [
+    "demo",
+    "feature video",
+    "software motion"
+  ],
+  "categoryHints": [
+    "video-cat-product",
+    "tech"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

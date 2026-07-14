@@ -1,0 +1,17 @@
+{
+  "id": "deck-pitch",
+  "category": "pitch",
+  "description": "Investor pitch",
+  "match": [
+    "pitch",
+    "investor",
+    "seed",
+    "fundraising"
+  ],
+  "categoryHints": [
+    "deck-cat-pitch"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "video-product-ugc",
+  "category": "product-ugc",
+  "description": "Product UGC / demo",
+  "match": [
+    "ugc",
+    "product demo",
+    "reel",
+    "unboxing"
+  ],
+  "categoryHints": [
+    "video-cat-product"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

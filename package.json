@@ -1,13 +1,14 @@
 {
   "name": "@ashish-tradex/kortex",
-  "version": "0.6.0",
-  "description": "A system of ReAct agents — each reasons and acts (tool use) to complete a task, coordinated by a router. Same hosted-gateway family as wryt/nexel.",
+  "version": "0.23.6",
+  "description": "Anti-repeat layouts/themes/angles across webpage runs; surface layout in CLI.",
   "type": "module",
   "bin": {
     "kortex": "dist/cli.js"
   },
   "files": [
     "dist",
+    "library",
     "README.md"
   ],
   "engines": {
@@ -15,6 +16,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "bot": "node dist/cli.js telegram",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -29,7 +31,10 @@
   "dependencies": {
     "chalk": "^5.3.0",
     "docx": "^9.7.1",
-    "pdf-lib": "^1.17.1"
+    "mammoth": "^1.12.0",
+    "pdf-lib": "^1.17.1",
+    "pdf-parse": "^2.4.5",
+    "pptxgenjs": "^4.0.1"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",

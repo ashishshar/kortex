@@ -1,0 +1,18 @@
+{
+  "id": "image-architecture",
+  "category": "architecture",
+  "description": "Architecture / space",
+  "match": [
+    "architecture",
+    "interior",
+    "room",
+    "building"
+  ],
+  "categoryHints": [
+    "image-cat-photoreal",
+    "architecture"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

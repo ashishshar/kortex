@@ -1,0 +1,16 @@
+{
+  "id": "deck-training",
+  "category": "training",
+  "description": "Training / enablement",
+  "match": [
+    "training",
+    "enablement",
+    "onboarding deck"
+  ],
+  "categoryHints": [
+    "deck-cat-training"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

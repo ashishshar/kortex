@@ -1,0 +1,20 @@
+{
+  "id": "webpage-education",
+  "category": "education",
+  "description": "Education / course",
+  "match": [
+    "course",
+    "learn",
+    "school",
+    "class",
+    "academy"
+  ],
+  "categoryHints": [
+    "webpage-cat-event",
+    "education"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

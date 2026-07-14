@@ -1,0 +1,141 @@
+em-cold	email	cold email to a Head of HR at a 300-person company pitching my payroll-error detection tool
+em-follow	email	follow-up email: gave a demo to a prospect 8 days ago, they went quiet
+em-welcome	email	welcome email for new subscribers of a specialty coffee brand's newsletter
+em-promo	email	promo email: 30% off the annual plan of a yoga app, offer ends Sunday
+em-network	email	email to a podcast host asking to come on as a guest about founder sales
+em-raise	email	email to my boss asking for a raise, been here 2 years, took over two people's work when they left, never got a bump
+em-sick	email	short email to my manager that i'm sick today and will miss the standup, i have the flu
+em-refund	email	email to an airline asking for a refund, they cancelled my flight and rebooked me 14 hours later and i missed a wedding
+em-quit	email	resignation email, two weeks notice, leaving on good terms, my manager was great
+em-investor	email	monthly investor update email: revenue grew 12% to $8k MRR, churn down, hired a contractor, biggest risk is single-channel acquisition
+em-price	email	email telling my freelance clients my rates go up 20% from next month without losing them
+em-angry	email	a customer left us a 1-star review calling us a scam because their order was stuck in customs. write the reply email — i'm honestly pretty angry about the scam word
+em-typos	email	cold emial to a gym owner sellng my class booking softwear, im not good at riting sorry
+cv-data	resume	resume for a data analyst. I'm Sam Lee (sam@mail.com). Airbnb 2021-2024 analytics, built dashboards in Looker, SQL+Python, cut reporting time 60%. BS Stats UCLA 2021.
+cv-design	resume	resume for a senior product designer. I'm Mia Wong (mia@mail.com). Figma 2019-2024 product designer, led design of commenting feature used by 2M users. BFA RISD 2019.
+cv-devops	resume	resume for a DevOps engineer. I'm Raj Patel (raj@mail.com). Cloudflare 2020-2024 SRE, Kubernetes + Terraform, cut deploy time from 40min to 8min. BE IIT Bombay 2020.
+cv-content	resume	resume for a content marketing manager. I'm Ana Silva (ana@mail.com). HubSpot 2018-2023 content lead, grew blog to 500k monthly visits, managed 6 writers. BA Journalism UT Austin 2018.
+cv-grad	resume	resume for a junior software engineer, fresh grad. I'm Ken Ito (ken@mail.com). BS CS Waterloo 2025, internships at Shopify (2024, Rails) and a fintech startup (2023, React). Built a course-scheduling app used by 3k students.
+cv-switch	resume	resume for a product manager role. I'm Dev Kumar (dev@mail.com). I was a high school math teacher 2017-2022, then did a coding bootcamp, then 2 years as a junior developer at a health startup building patient portals. Want to switch to PM.
+cv-gap	resume	resume for an accountant. I'm Nora Ali (nora@mail.com). Deloitte auditor 2015-2019, then a 4-year career break raising kids, CPA license still active, some freelance bookkeeping 2022-2024.
+cv-nometric	resume	resume for a warehouse operations supervisor. I'm Joe Brant (joe@mail.com). 10 years at a regional logistics company, ran a night shift team, handled scheduling and safety. no idea what numbers to give you
+cv-exec	resume	resume for a VP of Engineering role. I'm Lena Fischer (lena@mail.com). CTO of a 12-person startup 2020-2024 (acquired), before that eng manager at SAP 2014-2020 managing 25 engineers across 3 teams.
+cv-retail	resume	resume for a retail store manager. I'm Carmen Diaz (carmen@mail.com). 6 years at Target, started cashier, promoted to team lead then assistant manager, trained 30+ new hires.
+blog-remote	blogger	why remote teams should write more and meet less
+blog-fast	blogger	the biggest myths about intermittent fasting, for beginners
+blog-indie	blogger	lessons from indie games that failed commercially but were loved
+blog-price	blogger	how freelancers should actually price their work
+blog-prod	blogger	the case against productivity porn — watching productivity content instead of working
+blog-seo	blogger	blog post for my plumbing company website: what to do in the first 10 minutes of a burst pipe
+blog-b2b	blogger	thought leadership post for our company blog on why most CRM data is garbage and what it costs sales teams
+blog-listy	blogger	7 underrated national parks for people who hate crowds
+blog-tech	blogger	explain webhooks to non-technical founders with real examples
+blog-story	blogger	personal essay style post about quitting drinking for a year, what actually changed
+blog-vague	blogger	write something about ai and jobs
+li-fire	linkedin	the story of firing a client who was 40% of my revenue, and why it saved my business
+li-hire	linkedin	5 interview questions that reveal what a company's culture is actually like
+li-pto	linkedin	contrarian take: unlimited PTO is a perk that mostly benefits the company
+li-onboard	linkedin	case study: we cut customer onboarding from 6 weeks to 9 days — here's what we changed
+li-launch	linkedin	announcing a new free community for ops leaders at startups
+li-jobloss	linkedin	i got laid off yesterday after 4 years, want to post something dignified that says i'm looking, without sounding desperate
+li-promo	linkedin	post celebrating my promotion to senior engineer without sounding like i'm bragging
+li-fail	linkedin	we shut down our startup after 3 years. want to write an honest post-mortem post, we ran out of money because we scaled sales before product-market fit
+li-recruit	linkedin	we're hiring our first customer success person at Loopwork, write a post that doesn't sound like a job ad
+li-award	linkedin	my team won an internal innovation award for an internal tool that saves 200 hours a month, want to credit the team
+li-observe	linkedin	a post about how the best engineers i've worked with all had one weird habit: they wrote things down obsessively
+li-vague	linkedin	something about leadership
+li-typos	linkedin	post abt how i went from 0 to 40 customrs with no marketing budget just cold email and refferals
+ig-plants	instagram	3 mistakes every new plant parent makes
+ig-lastday	instagram	caption for a photo of my last day at my corporate job before going full-time on my business
+ig-candle	instagram	holiday drop announcement for my handmade candle studio, small batch, 48 hours only
+ig-invoice	instagram	relatable post about freelancers chasing unpaid invoices
+ig-mealprep	instagram	meal prep tips for nurses working 12-hour shifts
+ig-bakery	instagram	we're a small bakery, post announcing we now open sundays
+ig-fitness	instagram	transformation tuesday post for my personal training client who lost 20kg in a year, she's ok with sharing
+ig-artist	instagram	caption for a painting i just finished after 3 months, it's of my grandmother's kitchen
+ig-dog	instagram	funny caption for a photo of my golden retriever who destroyed a couch cushion and looks proud
+ig-salon	instagram	post for my hair salon about why we're raising prices, want to keep it warm and honest
+ig-book	instagram	caption announcing my first self-published novel is out, a fantasy book i wrote over 5 years of early mornings
+ig-vague	instagram	monday motivation post
+ig-wedding	instagram	caption for my wedding photos, married my best friend of 10 years last weekend
+tw-meet	twitter	a single punchy tweet about meetings that should have been a message
+tw-interview	twitter	a thread: 6 things I learned from doing 100 user interviews
+tw-remote	twitter	a single tweet with a sharp observation about remote work culture
+tw-ai	twitter	hot take: AI writing tools make average writers worse, not better
+tw-1k	twitter	a story thread about going from $0 to my first $1k online
+tw-launch	twitter	launching Loopwork on Product Hunt tomorrow, write the launch-day tweet
+tw-milestone	twitter	we just crossed $8k MRR, want to share the number and one honest lesson
+tw-unpop	twitter	unpopular opinion thread: most startup advice on twitter is survivorship bias
+tw-buildpub	twitter	build in public update: this week we shipped call summaries, fixed 12 bugs, lost our biggest customer
+tw-question	twitter	a tweet asking founders how they handle pricing objections, want real replies not likes
+tw-joke	twitter	a funny relatable tweet about debugging for 6 hours and the bug being a typo
+tw-vague	twitter	tweet something about consistency
+tw-reply	twitter	someone quote-tweeted our product saying 'another AI wrapper that will die in 6 months' — write a classy reply that doesn't punch down
+tag-dog	tagline	taglines for a marketplace app connecting dog owners with vetted local dog walkers
+tag-fintech	tagline	taglines for a B2B fintech that advances cash against unpaid invoices in 24 hours
+tag-ring	tagline	taglines for a sleep-tracking smart ring with a 2-week battery
+tag-kids	tagline	taglines for a platform that teaches kids to code by building games
+tag-sneaker	tagline	taglines for a sneaker brand made from ocean plastic, carbon-neutral shipping
+tag-plumber	tagline	tagline for a family plumbing business, 24/7 emergency service, 30 years in Denver
+tag-daycare	tagline	tagline for a montessori daycare that emphasizes outdoor play
+tag-lawyer	tagline	tagline for an immigration law firm run by immigrants
+tag-restau	tagline	tagline for a korean-mexican fusion food truck
+tag-app	tagline	tagline and description for Loopwork for our new landing page
+tag-npo	tagline	tagline for a nonprofit that teaches coding to kids in rural india
+tag-vague	tagline	need a tagline for my business
+dt-chef	dating	opener for a match whose bio says: chef, marathon runner, will judge you for hating cilantro
+dt-truths	dating	she said 'two truths and a lie, go' — what do I reply?
+dt-revive	dating	we planned a first date, then the chat died a week ago — how do I revive it?
+dt-askout	dating	we've been vibing for 3 days mostly about food — how do I ask her out?
+dt-astro	dating	opener for a match whose bio says: astrophysics PhD, cat named Kepler, terrible at texting
+dt-shy	dating	i matched with someone i actually really like and i'm too nervous to send anything, her bio says she's a nurse who loves hiking and hates small talk
+dt-dry	dating	the conversation is so dry, she only answers with 'haha' and 'yeah' — what do i do?
+dt-noreply	dating	i asked her out and she said 'maybe sometime!' and changed the subject. should i push? what do i say?
+dt-ex	dating	my ex texted 'i miss you' after 6 months of no contact. i'm over her. how do i reply kindly but clearly?
+dt-first	dating	we have a first date friday at a wine bar. what should i text her the day before so it doesn't get awkward or cancelled?
+dt-older	dating	i'm 45, back on dating apps after a divorce, matched with someone whose bio says 'gardener, empty nester, looking for someone who can hold a conversation'. help me open
+dt-group	dating	her bio is just 3 emojis: 🧗‍♀️🍕✈️ — that's literally all i have
+dt-postdate	dating	first date went great last night, we hugged goodbye. what do i text today?
+auto-1	auto	need to tell my landlord the ac has been broken for 2 weeks and i want it fixed or rent reduced
+auto-2	auto	help me announce on linkedin that i passed the bar exam
+auto-3	auto	what do i caption this sunset pic from santorini
+auto-4	auto	roast tweet about javascript frameworks changing every week
+auto-5	auto	slogan for my car detailing side hustle
+auto-6	auto	make my resume better for nursing jobs, i have 3 years ICU experience at Mount Sinai, BSN from NYU 2021, cert in critical care
+auto-7	auto	she sent me a voice note singing happy birthday to me, how do i reply without being weird
+auto-8	auto	write up why we picked postgres over mongo for our blog
+auto-9	auto	follow up with the recruiter from google i talked to last month
+auto-10	auto	instagram post for our cafe's new matcha menu
+rs-market	research	research the market for AI meeting-notes tools for sales teams
+rs-compare	research	notion vs obsidian for a solo consultant managing client notes — which one?
+im-product	image	product shot prompt for a handmade ceramic mug, warm cozy brand
+im-thumb	image	youtube thumbnail for a video titled "I quit my job to sell candles"
+bs-side	brainstorm	side business ideas for a nurse with 10 hrs/week and $500 to start
+bs-name	brainstorm	name ideas for a newsletter about frugal travel for families
+lg-order	language	teach me to order coffee in french, beginner
+lg-plan	language	study plan to get conversational in japanese in 6 months, 45 min/day
+tt-explain	tutor	explain how vaccines train the immune system, for a curious adult
+tt-solve	tutor	solve: a train leaves at 60 km/h, another 2 hours later at 90 km/h — when does it catch up?
+st-flash	story	flash fiction about a locksmith who realizes the last house she locked was her own childhood home
+st-scifi	story	a short sci-fi story about the last translator between humans and an alien species
+nv-outline	novel	outline for a heist thriller novel, three act structure
+nv-character	novel	character bible for the antagonist of my fantasy novel, a general who used to be a healer
+sg-pop	song	a pop breakup song about realizing you were the one who changed, not them
+sg-folk	song	a folk story-song about a father teaching his daughter to drive a stick shift
+dk-pitch	deck	pitch deck for a mobile app that helps freelancers track invoices, 8 slides, use placeholders for financial data
+dk-sales	deck	sales deck for a B2B tool that automates expense reports, targeting a finance director prospect
+wp-saas	webpage	landing page for a project management SaaS tool aimed at small agencies
+wp-waitlist	webpage	waitlist page for an app that helps people find sublets between leases
+sg-rnb	song	an R&B slow jam about reconnecting with someone after years apart
+sg-rock	song	a rock anthem about refusing to give up on a dream everyone told you to quit
+sg-edm	song	an EDM festival anthem about letting go of control for one night
+sg-musical	song	an "I want" song for a musical theater character who secretly wants to leave the family business
+dk-launch	deck	a product launch keynote deck for a new noise-cancelling headphone, Apple-style reveal structure
+dk-keynote	deck	a conference keynote talk deck about why most companies measure the wrong things
+dk-nonprofit	deck	a fundraising deck for a nonprofit that provides clean water wells in rural communities
+wp-ecom	webpage	product page for a handmade leather weekender bag, $180, made in small batches
+wp-local	webpage	website for a family-owned Italian restaurant, now taking online reservations
+wp-donate	webpage	donation page for an animal shelter's spay/neuter program
+nv-revision	novel	revision letter for my thriller manuscript, main issue is the middle act drags and the villain's motive is unclear
+nv-series	novel	series bible for my 3-book fantasy series about a girl who hears house memories, book 1 already outlined
+nv-opening	novel	polish the first page of my novel: a woman finds a letter from her dead husband dated next year

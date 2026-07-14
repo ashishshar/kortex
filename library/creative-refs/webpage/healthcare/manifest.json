@@ -1,0 +1,20 @@
+{
+  "id": "webpage-healthcare",
+  "category": "healthcare",
+  "description": "Health / wellness",
+  "match": [
+    "health",
+    "clinic",
+    "wellness",
+    "care",
+    "medical"
+  ],
+  "categoryHints": [
+    "webpage-cat-local-business",
+    "health"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

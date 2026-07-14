@@ -1,0 +1,19 @@
+{
+  "id": "webpage-donation",
+  "category": "donation",
+  "description": "Nonprofit / donate",
+  "match": [
+    "donate",
+    "nonprofit",
+    "cause",
+    "charity",
+    "fundraise"
+  ],
+  "categoryHints": [
+    "webpage-cat-donation"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md",
+  "htmlFile": "example.html"
+}

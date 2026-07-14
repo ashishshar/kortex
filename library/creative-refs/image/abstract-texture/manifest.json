@@ -1,0 +1,18 @@
+{
+  "id": "image-abstract-texture",
+  "category": "abstract-texture",
+  "description": "Abstract texture",
+  "match": [
+    "texture",
+    "abstract",
+    "background",
+    "gradient art"
+  ],
+  "categoryHints": [
+    "image-cat-illustration",
+    "texture"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

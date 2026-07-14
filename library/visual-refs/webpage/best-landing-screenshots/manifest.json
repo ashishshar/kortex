@@ -1,0 +1,51 @@
+{
+  "id": "best-landing-screenshots",
+  "description": "Best-in-class public landing-page screenshots (SaaS gallery + award pages) — visual ground truth for live CSS theme extraction",
+  "match": [
+    "landing",
+    "website",
+    "homepage",
+    "saas",
+    "waitlist",
+    "launch",
+    "portfolio",
+    "ecommerce",
+    "marketing",
+    "product page",
+    "startup",
+    "app"
+  ],
+  "categoryHints": [
+    "webpage-cat-saas",
+    "webpage-cat-waitlist",
+    "webpage-cat-launch",
+    "webpage-cat-portfolio",
+    "webpage-cat-ecommerce",
+    "webpage-cat-local-business",
+    "webpage-cat-event",
+    "webpage-cat-donation",
+    "saas",
+    "waitlist",
+    "launch"
+  ],
+  "priority": 15,
+  "images": [
+    "saas-framer.png",
+    "saas-mintlify.png",
+    "saas-clay.jpg",
+    "saas-nolla.png",
+    "saas-nucleo.png",
+    "saas-equals.png",
+    "saas-mobbin.png",
+    "saas-tempo.png",
+    "saas-crafted.png",
+    "saas-anam.jpg",
+    "saas-ebury.png",
+    "saas-ariane.png",
+    "saas-branch.png",
+    "awwwards-lp-01.jpg",
+    "awwwards-lp-02.jpg"
+  ],
+  "dnaFile": "dna.md",
+  "maxImages": 5
+}

@@ -1,0 +1,18 @@
+{
+  "id": "video-nature-motion",
+  "category": "nature-motion",
+  "description": "Nature motion",
+  "match": [
+    "nature video",
+    "wind",
+    "water",
+    "trees"
+  ],
+  "categoryHints": [
+    "video-cat-cinematic",
+    "nature"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

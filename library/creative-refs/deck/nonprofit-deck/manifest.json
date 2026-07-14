@@ -1,0 +1,16 @@
+{
+  "id": "deck-nonprofit-deck",
+  "category": "nonprofit-deck",
+  "description": "Nonprofit pitch",
+  "match": [
+    "nonprofit",
+    "grant",
+    "impact deck"
+  ],
+  "categoryHints": [
+    "deck-cat-nonprofit"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

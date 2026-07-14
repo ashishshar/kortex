@@ -1,0 +1,17 @@
+{
+  "id": "image-photoreal",
+  "category": "photoreal",
+  "description": "Photoreal scene",
+  "match": [
+    "photo",
+    "realistic",
+    "scene",
+    "documentary"
+  ],
+  "categoryHints": [
+    "image-cat-photoreal"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

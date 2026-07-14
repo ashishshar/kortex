@@ -1,0 +1,17 @@
+{
+  "id": "image-product",
+  "category": "product",
+  "description": "Product stills",
+  "match": [
+    "product",
+    "packaging",
+    "ecommerce",
+    "bottle"
+  ],
+  "categoryHints": [
+    "image-cat-product"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "video-workshop-event",
+  "category": "workshop-event",
+  "description": "Workshop / event",
+  "match": [
+    "workshop",
+    "webinar broll",
+    "event video"
+  ],
+  "categoryHints": [
+    "video-cat-product",
+    "event"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

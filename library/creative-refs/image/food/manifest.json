@@ -1,0 +1,18 @@
+{
+  "id": "image-food",
+  "category": "food",
+  "description": "Food",
+  "match": [
+    "food",
+    "restaurant",
+    "dish",
+    "drink"
+  ],
+  "categoryHints": [
+    "image-cat-product",
+    "food"
+  ],
+  "priority": 2,
+  "dnaFile": "dna.md",
+  "promptsFile": "prompts.md"
+}

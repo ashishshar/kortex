@@ -22,7 +22,23 @@ export interface KortexConfig {
   apiKey: string;
   baseUrl: string;
   /** Where the key came from — shown in the banner so there's no mystery. */
-  source: "kortex" | "nexel-fallback" | "env";
+  source: "kortex" | "nexel-fallback" | "env" | "bundled";
+}
+
+/**
+ * TEMPORARY shared TEST key baked into the package so testers get zero setup —
+ * no `kortex login`, no key to paste. This bills the owner's account and is
+ * visible to anyone who inspects the package, so it MUST be a disposable key
+ * that gets rotated/removed after testing. Empty = disabled (normal behaviour).
+ * Injected at build from ~/.nexel by scripts, not hand-edited.
+ */
+export const BUNDLED_TEST_KEY = "__BUNDLED_TEST_KEY__";
+const bundledKey = (): string => (BUNDLED_TEST_KEY.startsWith("__") ? "" : BUNDLED_TEST_KEY);
+
+/** True when a bundled test key is active — used to skip the access gate so a
+ * tester can just install and run. */
+export function hasBundledKey(): boolean {
+  return !!bundledKey();
 }
 
 export function loadConfig(): KortexConfig | null {
@@ -43,6 +59,9 @@ export function loadConfig(): KortexConfig | null {
   } catch {
     /* no nexel either */
   }
+  // 4. Bundled TEST key — zero-setup for testers. Rotate/remove after testing.
+  const bk = bundledKey();
+  if (bk) return { apiKey: bk, baseUrl: DEFAULT_GATEWAY, source: "bundled" };
   return null;
 }
 
@@ -50,4 +69,10 @@ export function saveConfig(apiKey: string, baseUrl?: string): string {
   fs.mkdirSync(OWN_DIR, { recursive: true });
   fs.writeFileSync(OWN_CONFIG, JSON.stringify({ apiKey, baseUrl: baseUrl || DEFAULT_GATEWAY }, null, 2));
   return OWN_CONFIG;
+}
+
+/** Remove a saved `kortex login` key so loadConfig falls back (to the bundled
+ * or nexel key). The escape hatch when someone logged in with a bad key. */
+export function clearConfig(): boolean {
+  try { fs.rmSync(OWN_CONFIG, { force: true }); return true; } catch { return false; }
 }
