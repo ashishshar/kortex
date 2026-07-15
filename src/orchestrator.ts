@@ -47,7 +47,7 @@ export interface OrchestrateResult {
 export async function orchestrate(
   cfg: KortexConfig,
   task: string,
-  opts: { agent?: string; onEvent?: (e: AgentEvent) => void; ask?: (prompt: string, o?: { multiline?: boolean }) => Promise<string>; history?: ConversationTurn[]; profile?: string } = {},
+  opts: { agent?: string; onEvent?: (e: AgentEvent) => void; ask?: (prompt: string, o?: { multiline?: boolean }) => Promise<string>; history?: ConversationTurn[]; profile?: string; userId?: string } = {},
 ): Promise<OrchestrateResult | null> {
   const usage: Usage = { inTok: 0, outTok: 0, calls: 0 };
   const history = opts.history ?? [];
@@ -63,7 +63,7 @@ export async function orchestrate(
   // user's material without the model re-passing it through a tool arg — and the
   // user PROFILE (loaded from their machine by the caller) so every pipeline can
   // write with the sender's real context and voice instead of stranger-copy.
-  const state: Record<string, unknown> = { user_input: task, user_profile: opts.profile ?? "" };
+  const state: Record<string, unknown> = { user_input: task, user_profile: opts.profile ?? "", user_id: opts.userId ?? "" };
 
   // Generic file/image ingestion — ANY agent, not just résumé. If the task
   // mentions a real local file, read it in automatically: a document's text is
@@ -77,6 +77,10 @@ export async function orchestrate(
     if (img.ok) {
       opts.onEvent?.({ type: "stage", text: `attached image: ${imagePath}` });
       reactInput = [{ type: "text", text: task }, { type: "image_url", image_url: { url: img.dataUrl } }];
+      // Expose the attached photo so generation tools (e.g. image-template
+      // identity edits) can use it as a real reference, not just vision context.
+      state.attached_image_path = imagePath;
+      state.attached_image_dataurl = img.dataUrl;
     } else if (img.error) {
       opts.onEvent?.({ type: "stage", text: `couldn't read image ${imagePath}: ${img.error}` });
     }

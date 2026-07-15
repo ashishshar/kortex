@@ -1,0 +1,10 @@
+{
+  "id": "modern-boards",
+  "description": "Modern 2025 pitch-deck design boards — bold headlines, generous whitespace, one strong accent, edge-to-edge product mockups, clean grid. PRIMARY design reference (prefer over the dated funded-screenshots).",
+  "match": ["pitch", "deck", "startup", "seed", "series", "investor", "saas", "product"],
+  "categoryHints": ["deck-cat-pitch", "deck-cat-sales", "deck-cat-launch", "deck-cat-executive", "pitch"],
+  "priority": 30,
+  "images": ["cover.png", "content.png", "metrics.png", "split.png", "section.png", "matrix.png"],
+  "dnaFile": "dna.md",
+  "maxImages": 4
+}

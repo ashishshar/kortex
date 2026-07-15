@@ -1,6 +1,6 @@
 {
   "name": "@ashish-tradex/kortex",
-  "version": "0.23.6",
+  "version": "0.27.0",
   "description": "Anti-repeat layouts/themes/angles across webpage runs; surface layout in CLI.",
   "type": "module",
   "bin": {

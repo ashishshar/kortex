@@ -49,10 +49,20 @@ export interface PipelineSpec {
   normalizeDraft?: (draft: string) => string;
   /**
    * If hard checks pass (completeness + structuralLint) but the LLM coach still
-   * says "retry", accept after one soft retry instead of burning all attempts
-   * on subjective taste feedback.
+   * says "retry", accept after softAcceptAfter attempts instead of burning the
+   * full budget on subjective taste (hooks, voice, "more specific").
+   * Default softAcceptAfter=1 → try once to fix, then accept.
+   * Set softAcceptAfter=0 to accept the first structure-ok draft even if the
+   * coach nags (best for long-form blog/essay where ANTI_GENERIC over-rejects).
    */
   acceptSoftReview?: boolean;
+  /** Attempt index at which soft accept kicks in (0 = first try). Default 1. */
+  softAcceptAfter?: number;
+  /**
+   * Skip the shared ANTI_GENERIC block (defaults to retry on "generic hook").
+   * Use for outlines and long-form where that standard burns retries unfairly.
+   */
+  skipAntiGeneric?: boolean;
   completenessCheck?: (draft: string) => boolean;
   /** Return error string to force retry, or null if ok. Catches format failures the LLM validator misses. */
   structuralLint?: (draft: string) => string | null;
@@ -119,8 +129,9 @@ export async function robustWriteGeneric(
     if (spec.normalizeDraft) out = spec.normalizeDraft(out);
 
     ctx.onEvent?.({ type: "stage", text: `reviewing ${spec.noun} · checking structure and quality` });
+    const anti = spec.skipAntiGeneric ? "" : `${ANTI_GENERIC}\n\n`;
     const validatorSys = withReference(
-      `${ANTI_GENERIC}\n\n<role>${spec.validatorRole}</role>\n\n<criteria>\n${spec.validatorCriteria}\n</criteria>\n\n<response_format>If it passes, respond EXACTLY "ok". Otherwise respond "retry:" then the specific fixes, one per line. No other text.</response_format>`,
+      `${anti}<role>${spec.validatorRole}</role>\n\n<criteria>\n${spec.validatorCriteria}\n</criteria>\n\n<response_format>If it passes, respond EXACTLY "ok". Otherwise respond "retry:" then the specific fixes, one per line. No other text.</response_format>`,
       reference,
       spec.referenceNote,
     );
@@ -133,7 +144,8 @@ export async function robustWriteGeneric(
         break;
       }
       // Hard structure is OK — don't burn remaining attempts on subjective coach taste.
-      if (spec.acceptSoftReview && i >= 1) {
+      const softAfter = spec.softAcceptAfter ?? 1;
+      if (spec.acceptSoftReview && i >= softAfter) {
         ctx.onEvent?.({ type: "stage", text: `${spec.noun} structure ok — accepting (coach soft feedback only)` });
         break;
       }

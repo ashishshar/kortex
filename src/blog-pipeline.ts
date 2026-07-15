@@ -88,14 +88,14 @@ async function writePost(cfg: KortexConfig, outline: string, style: BlogStyle, p
 - Follow the outline's structure faithfully (use H2/H3 headings)
 - Embody the reference style's voice, sentence rhythm, and diction
 - Explain both the "how" and the "why"; include concise examples or code snippets only where they genuinely help
-- If web_data is provided, use those real facts/numbers/dates for anything time-sensitive — but write them in your own voice; never copy the snippets' phrasing or SEO tone, and never invent stats not in the data
+- If web_data is provided, use those real facts/numbers/dates for anything time-sensitive — but write them in your own voice; never copy the snippets' phrasing or SEO tone, and never invent stats not in the data. If SITE CONTENT is present, the article is ABOUT that product/company as described there — do not substitute a different product story.
 - Plain, human diction. Vary sentence length. Never use AI-tells: delve, leverage, cutting-edge, seamless, tapestry, "it's not just X, it's Y"
 - CRITICAL: write a COMPLETE post that REACHES ITS CONCLUSION. Be thorough but finishable — cover each section with real substance and then land the ending. Do NOT sprawl so long that you run out of room and cut off mid-thought; a complete, tighter post always beats a longer one that stops halfway
 </craft>
 </rules>
 
 <output_format>Output ONLY the final article in Markdown — no fence around the whole post, no preamble, no notes.</output_format>`;
-  const data = research ? `\n<web_data note="real, current facts — use where relevant, in your own words">${research.slice(0, 4000)}</web_data>` : "";
+  const data = research ? `\n<web_data note="REAL product/company facts from the web and/or the user's site. When SITE CONTENT is present, the post MUST describe what THAT product actually does — never invent a generic SaaS/AI story. Use these facts in your own voice; never copy SEO phrasing; never invent stats not in the data">${research.slice(0, 5000)}</web_data>` : "";
   const revision = prev
     ? `\n<revision>\n<previous_draft>${prev.post.slice(0, 16000)}</previous_draft>\n<issues_to_fix note="fix these, keep what already works, do NOT start over">${prev.fixes}</issues_to_fix>\n</revision>`
     : "";

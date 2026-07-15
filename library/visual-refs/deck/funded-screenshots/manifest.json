@@ -15,8 +15,8 @@
     "airbnb",
     "linkedin"
   ],
-  "categoryHints": ["deck-cat-pitch", "pitch"],
-  "priority": 12,
+  "categoryHints": [],
+  "priority": 3,
   "images": [
     "airbnb-cover.jpeg",
     "airbnb-problem.jpeg",

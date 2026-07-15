@@ -366,13 +366,28 @@ export async function resolveShotsForDeckDraft(
       page = discovery.pages.find((p) => p.pageKey === named);
     }
     if (!page) {
+      const usedUrls = new Set([...urlToCapture.keys()]);
       const ranked = discovery.pages
-        .map((p) => ({ p, score: scorePageForSlide(slideText, p) }))
+        .map((p) => {
+          let score = scorePageForSlide(slideText, p);
+          // Prefer a fresh page so adjacent splits don't all get the same hero shot
+          if (usedUrls.has(normalizeUrl(p.url))) score -= 40;
+          return { p, score };
+        })
         .sort((a, b) => b.score - a.score);
-      page = ranked[0]?.score > 0 ? ranked[0].p : discovery.pages[0];
+      page = ranked[0]?.score > 0 ? ranked[0].p : discovery.pages.find((p) => !usedUrls.has(normalizeUrl(p.url))) || discovery.pages[0];
     }
     if (!page) {
       rewritten.push(block);
+      continue;
+    }
+
+    // Already used this URL on an earlier slide → skip re-binding (leave no marker)
+    // unless this slide explicitly named that page key.
+    const pageUrl = normalizeUrl(page.url);
+    if (urlToCapture.has(pageUrl) && !named) {
+      let next = body.replace(MARKER_RE, "").replace(/\n---\n\s*$/m, "\n").replace(/\n{3,}/g, "\n\n");
+      rewritten.push(next.trimEnd() || block);
       continue;
     }
 
@@ -408,7 +423,13 @@ export async function resolveShotsForDeckDraft(
     }
 
     if (!cap) {
-      rewritten.push(block);
+      // Capture failed — strip dangling markers so export doesn't map them all to shot 0
+      const cleaned = body
+        .replace(MARKER_RE, "")
+        .replace(/\n---\n\s*$/m, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trimEnd();
+      rewritten.push(cleaned || block);
       continue;
     }
 

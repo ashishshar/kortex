@@ -8,8 +8,33 @@ import { imagesToContentParts } from "./visual-refs.js";
  */
 
 export type LayoutFamily = "classic-bar" | "full-bleed-band" | "editorial-serif" | "brutal-blocks";
-export type MetricsStyle = "cards" | "plates" | "naked";
+export type MetricsStyle = "cards" | "plates" | "naked" | "numeral";
 export type RuleStyle = "short" | "full" | "none";
+
+// ── Open design vocabulary the MODEL composes per deck (grounded in the ref
+// images), instead of picking 1 of 4 hardcoded families. The renderer is an
+// interpreter of these tokens — variety comes from the model's design
+// reasoning, not from a fixed template list.
+/** How the cover/section statement slides are composed. */
+export type CoverComposition =
+  | "left-anchor"      // title lower-left, accent bar above — classic modern
+  | "centered"         // centered title block, editorial calm
+  | "bottom-bar"       // title bottom, big empty field above — fashion/luxe
+  | "oversized"        // giant title filling the field, tight tracking
+  | "side-rail"        // vertical accent rail + title beside it
+  | "tinted-field";    // full accent-tinted background, knockout title
+/** How plain content slides lay their heading + body out. */
+export type ContentLayout =
+  | "stacked"          // heading top, bullets below (default)
+  | "left-rail"        // narrow heading column left, body right
+  | "wide-margin"      // heading indented, generous left margin, editorial
+  | "centered";        // centered heading, centered narrow body
+/** How the accent shows on content headings. */
+export type AccentTreatment = "underbar" | "side-rail" | "block-tab" | "top-line" | "none";
+/** Base background of body slides. */
+export type SlideBackground = "light" | "paper" | "tinted" | "dark";
+/** Heading type scale. */
+export type HeadingScale = "compact" | "balanced" | "display";
 
 export interface DeckTheme {
   ink: string;
@@ -33,6 +58,14 @@ export interface DeckTheme {
   metricsStyle: MetricsStyle;
   /** 0 = sharp rects, ~0.12 = soft cards */
   cardRadius: number;
+  // ── open composition tokens the model designs (interpreted by the renderer) ──
+  coverComposition: CoverComposition;
+  contentLayout: ContentLayout;
+  accentTreatment: AccentTreatment;
+  background: SlideBackground;
+  headingScale: HeadingScale;
+  /** UPPERCASE eyebrow kicker labels above content headings. */
+  headingUpper: boolean;
   note: string;
   /** Which run-direction forced variety this time. */
   directionId: string;
@@ -148,6 +181,12 @@ export const FALLBACK_THEME: DeckTheme = {
   ruleStyle: "short",
   metricsStyle: "cards",
   cardRadius: 0.1,
+  coverComposition: "left-anchor",
+  contentLayout: "stacked",
+  accentTreatment: "underbar",
+  background: "light",
+  headingScale: "balanced",
+  headingUpper: false,
   note: "fallback (no screenshot theme)",
   directionId: "fallback",
 };
@@ -278,9 +317,15 @@ export function normalizeDeckTheme(raw: Partial<DeckTheme> | null | undefined): 
   );
   const titleAlign = pickEnum(raw.titleAlign, ["left", "center"] as const, f.titleAlign);
   const ruleStyle = pickEnum(raw.ruleStyle, ["short", "full", "none"] as const, f.ruleStyle);
-  const metricsStyle = pickEnum(raw.metricsStyle, ["cards", "plates", "naked"] as const, f.metricsStyle);
+  const metricsStyle = pickEnum(raw.metricsStyle, ["cards", "plates", "naked", "numeral"] as const, f.metricsStyle);
   let cardRadius = typeof raw.cardRadius === "number" && Number.isFinite(raw.cardRadius) ? raw.cardRadius : f.cardRadius;
   cardRadius = Math.max(0, Math.min(0.2, cardRadius));
+  const coverComposition = pickEnum(raw.coverComposition, ["left-anchor", "centered", "bottom-bar", "oversized", "side-rail", "tinted-field"] as const, f.coverComposition);
+  const contentLayout = pickEnum(raw.contentLayout, ["stacked", "left-rail", "wide-margin", "centered"] as const, f.contentLayout);
+  const accentTreatment = pickEnum(raw.accentTreatment, ["underbar", "side-rail", "block-tab", "top-line", "none"] as const, f.accentTreatment);
+  const background = pickEnum(raw.background, ["light", "paper", "tinted", "dark"] as const, f.background);
+  const headingScale = pickEnum(raw.headingScale, ["compact", "balanced", "display"] as const, f.headingScale);
+  const headingUpper = typeof raw.headingUpper === "boolean" ? raw.headingUpper : f.headingUpper;
   return {
     ink: clampHex(raw.ink, f.ink),
     paper: clampHex(raw.paper, f.paper),
@@ -301,6 +346,12 @@ export function normalizeDeckTheme(raw: Partial<DeckTheme> | null | undefined): 
     ruleStyle,
     metricsStyle,
     cardRadius,
+    coverComposition,
+    contentLayout,
+    accentTreatment,
+    background,
+    headingScale,
+    headingUpper,
     note: typeof raw.note === "string" && raw.note.trim() ? raw.note.trim().slice(0, 180) : f.note,
     directionId: typeof raw.directionId === "string" && raw.directionId ? raw.directionId.slice(0, 40) : f.directionId,
   };
@@ -322,11 +373,64 @@ export interface ExtractThemeOpts {
   /** Company site screenshots — PRIMARY palette source when present. */
   brandFiles?: string[];
   seed?: number;
+  /** Optional stage reporter so the design validate/retry loop shows in the trace. */
+  onEvent?: (e: { type: "stage"; text: string }) => void;
+}
+
+function hexToRgbTriplet(h: string): [number, number, number] {
+  const s = h.replace(/^#/, "");
+  return [parseInt(s.slice(0, 2), 16) || 0, parseInt(s.slice(2, 4), 16) || 0, parseInt(s.slice(4, 6), 16) || 0];
+}
+function colorDist(a: string, b: string): number {
+  const [r1, g1, b1] = hexToRgbTriplet(a);
+  const [r2, g2, b2] = hexToRgbTriplet(b);
+  return Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2);
+}
+/** The body-slide base color implied by the `background` token. */
+function bodyBgHex(t: DeckTheme): string {
+  return t.background === "paper" ? t.paper : t.background === "tinted" ? t.soft : t.background === "dark" ? t.darkBg : t.white;
+}
+
+/**
+ * Deterministic design validator — the hard gate a proposed spec must pass
+ * before the LLM design-director even looks at it. Catches unreadable/washed-out
+ * palettes and the "generic default" skin that the model must NOT fall back to.
+ * Returns a fix string (→ retry) or null (→ ok).
+ */
+export function lintDeckDesign(t: DeckTheme): string | null {
+  const bg = bodyBgHex(t);
+  if (colorDist(t.accent, bg) < 55) {
+    return "accent is too close to the body background — pick an accent that clearly stands out on the slides.";
+  }
+  const textColor = t.background === "dark" ? t.white : t.ink;
+  if (colorDist(textColor, bg) < 85) {
+    return "body text will not be readable — increase contrast between ink and the background.";
+  }
+  if (t.coverComposition === "tinted-field" && colorDist(t.accent, "FFFFFF") < 60) {
+    return "tinted-field cover uses a near-white accent as the full background — knockout title will be invisible; pick a saturated accent or a different coverComposition.";
+  }
+  const nearDefault =
+    colorDist(t.accent, FALLBACK_THEME.accent) < 22 &&
+    t.coverComposition === "left-anchor" &&
+    t.background === "light" &&
+    t.accentTreatment === "underbar";
+  if (nearDefault) {
+    return "this is the generic default look (default navy + left-anchor + underbar + light). Commit to a brand-specific palette AND a distinct coverComposition/background/accentTreatment.";
+  }
+  return null;
+}
+
+function parseDesignValidation(text: string): { ok: boolean; fixes: string } {
+  const s = text.trim();
+  if (/^\s*ok\b/i.test(s)) return { ok: true, fixes: "" };
+  return { ok: false, fixes: s.replace(/^\s*retry[:\s-]*/i, "").trim() || "make it more coherent and brand-specific" };
 }
 
 /**
  * Vision pass: brand screenshots drive palette; funded-deck refs teach craft.
- * Direction is brand-matched (not random), so different companies diverge.
+ * Now a validated ReAct-style step (propose → validate → retry), not a single
+ * shot: a deterministic design lint + an LLM design-director must approve the
+ * spec, mirroring plan_deck / write_deck_content. Direction is a loose seed only.
  */
 export async function extractDeckThemeFromImages(
   cfg: KortexConfig,
@@ -344,8 +448,14 @@ export async function extractDeckThemeFromImages(
   const direction = pickDesignDirectionForBrand(briefHint, siteHint, seed);
 
   const brand = (opts.brandFiles ?? []).filter((f) => f);
-  const refFiles = pickDirectionImages(imageFiles, direction, seed, brand.length ? 3 : 5);
-  // Brand first so palette follows the company, not Airbnb coral by default.
+  // Design from MODERN boards only when they exist — the dated funded-deck
+  // screenshots (Airbnb 2008 / Buffer) anchor the vision model to a 2010 look,
+  // so they're excluded from the design vision (they still teach the WRITER
+  // narrative craft elsewhere). Fall back to whatever pool exists otherwise.
+  const modernPool = imageFiles.filter((f) => /modern-boards/.test(f));
+  const designPool = modernPool.length ? modernPool : imageFiles;
+  const refFiles = pickDirectionImages(designPool, direction, seed, brand.length ? 3 : 5);
+  // Brand first so palette follows the company, not a reference accent by default.
   const files = [...brand, ...refFiles.filter((f) => !brand.includes(f))].slice(0, 6);
 
   if (files.length === 0) {
@@ -355,88 +465,131 @@ export async function extractDeckThemeFromImages(
     });
   }
 
-  const parts: ContentPart[] = [
-    ...imagesToContentParts(files),
-    {
-      type: "text",
-      text: `Art-direct a UNIQUE pitch-deck theme for THIS company.
+  const onEvent = opts.onEvent;
+  const imgParts = imagesToContentParts(files);
+  const basePromptText = `You are designing a UNIQUE, MODERN pitch-deck visual system for THIS company. Use your own design knowledge — the images are reference/inspiration, not a template to copy.
 
-PRIMARY images (if any look like a product/marketing site): extract THEIR palette, contrast, and mood.
-SECONDARY images: funded-deck refs — steal CRAFT (whitespace, hierarchy), never logos or their exact colors if they fight the brand.
+HOW TO USE THE IMAGES:
+- If any image looks like the company's product/marketing site: extract ITS real palette, contrast, and mood — the deck should feel like the brand.
+- The other images are MODERN 2025 deck design boards. Study their craft — big confident headlines, generous whitespace, ONE strong accent used decisively, edge-to-edge product imagery, real deck furniture (footer + page number + eyebrow tag). Design at THAT level of polish. Learn the craft; never copy their exact colors or marks.
+- Aim for a deck that looks like it was designed in 2025, not 2010 — no clipart watermarks, no timid centered mid-size headings, no equal bordered cards with no hierarchy.
 
-Brand-matched direction (prefer, soft lock):
-- id: ${direction.id}
-- vibe: ${direction.hint}
-- preferred layoutFamily: ${direction.layoutFamily}
-- preferred coverStyle: ${direction.coverStyle}
+DESIGN A COHERENT SYSTEM (make real choices, vary them by brand — do not default everything):
+- palette: a brand-native accent (NOT default coral #FF5A5F or generic navy unless the brand truly is), plus ink/paper/muted/line that support it.
+- coverComposition — how the cover/section slides are built: left-anchor | centered | bottom-bar | oversized | side-rail | tinted-field
+- contentLayout — how body slides lay out: stacked | left-rail | wide-margin | centered
+- accentTreatment — how the accent appears on headings: underbar | side-rail | block-tab | top-line | none
+- background — body-slide base: light | paper | tinted | dark
+- headingScale — type presence: compact | balanced | display
+- headingUpper — true for uppercase eyebrow-style headings, else false
+- metricsStyle: cards | plates | naked | numeral
+- coverStyle: dark-field | light-field
+- cardRadius: 0 (sharp) … 0.14 (soft)
+- fonts: fontSans (Arial/Helvetica) + fontSerif (Georgia/Times New Roman) only
+- density: sparse|balanced|dense
+
+Pick the combination that genuinely fits THIS brand's personality — a serene editorial studio and an aggressive dev-infra startup should look nothing alike.
 
 Brief: ${briefHint.slice(0, 400) || "(none)"}
 Site hints: ${siteHint.slice(0, 300) || "(none)"}
+Loose starting hint (you may override entirely): ${direction.hint}
 
-Rules:
-- Hex WITHOUT #. Accent MUST feel native to the brand images — not default coral #FF5A5F or generic navy unless the brand is that.
-- You MAY set layoutFamily to one of: classic-bar | full-bleed-band | editorial-serif | brutal-blocks — pick what fits THIS brand (prefer ${direction.layoutFamily}).
-- fontSans/fontSerif: Arial, Helvetica, Georgia, or Times New Roman only.
-- density: sparse|balanced|dense
-- note: one sentence naming brand cue + direction.
-
-ONLY JSON:
+Hex WITHOUT #. Output ONLY JSON:
 {
   "ink": "……", "paper": "……", "soft": "……",
   "accent": "……", "accent2": "……",
   "muted": "……", "mutedLight": "……", "line": "……",
   "white": "FFFFFF", "darkBg": "……",
   "fontSans": "Arial", "fontSerif": "Georgia",
-  "density": "sparse",
-  "layoutFamily": "${direction.layoutFamily}",
-  "coverStyle": "${direction.coverStyle}",
-  "note": "…"
-}`,
-    },
-  ];
+  "density": "balanced",
+  "coverStyle": "light-field",
+  "coverComposition": "left-anchor",
+  "contentLayout": "stacked",
+  "accentTreatment": "underbar",
+  "background": "light",
+  "headingScale": "balanced",
+  "headingUpper": false,
+  "metricsStyle": "cards",
+  "cardRadius": 0.06,
+  "note": "one sentence naming the brand cue and the design system you chose"
+}`;
 
-  const msg = await chat(
-    cfg,
-    {
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are a presentation art director. Brand site images own the palette. Funded-deck refs teach craft only. Output ONLY JSON. Never collapse every brand into the same coral+navy skin.",
-        },
-        { role: "user", content: parts },
-      ],
-      maxTokens: 550,
-      temperature: 0.7,
-    },
-    usage,
-  );
+  const designerSys =
+    "You are a senior presentation designer with deep visual-design knowledge. Brand site images own the palette; reference decks teach craft only (never their era or logos). Compose a UNIQUE modern system per brand — never collapse every company into the same skin. Output ONLY JSON.";
 
-  const content = typeof msg?.content === "string" ? msg.content : "";
-  const parsed = parseThemeJson(content);
-  const layoutFamily = pickEnum(
-    parsed?.layoutFamily,
-    ["classic-bar", "full-bleed-band", "editorial-serif", "brutal-blocks"] as const,
-    direction.layoutFamily,
-  );
-  const coverStyle = parsed?.coverStyle === "dark-field" || parsed?.coverStyle === "light-field"
-    ? parsed.coverStyle
-    : direction.coverStyle;
+  const MAX_DESIGN_ITERS = 3;
+  let best: DeckTheme | null = null;
+  let fixes = "";
 
-  return themeFromDirection(direction, {
-    ...parsed,
-    coverStyle,
-    layoutFamily,
-    // Keep secondary geometry from brand-matched direction for consistency
-    titleAlign: direction.titleAlign,
-    ruleStyle: direction.ruleStyle,
-    metricsStyle: direction.metricsStyle,
-    cardRadius: direction.cardRadius,
-    directionId: direction.id,
-    note: parsed?.note
-      ? String(parsed.note)
-      : `${direction.label} · brand-led ${direction.id}`,
-  });
+  for (let i = 0; i < MAX_DESIGN_ITERS; i++) {
+    onEvent?.({ type: "stage", text: `designing deck theme · attempt ${i + 1} of ${MAX_DESIGN_ITERS}` });
+    const revision = i > 0
+      ? `\n\nYOUR PREVIOUS SPEC WAS REJECTED. Required fixes:\n${fixes}\nReturn a corrected FULL JSON spec (all fields).`
+      : "";
+    const parts: ContentPart[] = [...imgParts, { type: "text", text: basePromptText + revision }];
+    const msg = await chat(
+      cfg,
+      { messages: [{ role: "system", content: designerSys }, { role: "user", content: parts }], maxTokens: 650, temperature: i > 0 ? 0.6 : 0.85 },
+      usage,
+    );
+    const parsed = parseThemeJson(typeof msg?.content === "string" ? msg.content : "");
+    const coverStyle = parsed?.coverStyle === "dark-field" || parsed?.coverStyle === "light-field"
+      ? parsed.coverStyle
+      : direction.coverStyle;
+    const theme = normalizeDeckTheme({
+      ...parsed,
+      coverStyle,
+      directionId: direction.id,
+      note: parsed?.note ? String(parsed.note) : `${direction.label} · brand-led`,
+    });
+    best = theme;
+
+    // 1) Deterministic hard gate — readability + not-the-generic-default.
+    const lint = lintDeckDesign(theme);
+    if (lint) {
+      fixes = lint;
+      onEvent?.({ type: "stage", text: `design check: retry · ${lint.slice(0, 90)}` });
+      continue;
+    }
+
+    // 2) LLM design-director validator — coherent, brand-fit, modern, non-generic.
+    const judge = await chat(
+      cfg,
+      {
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are a demanding design director reviewing a pitch-deck visual spec. Approve ONLY a coherent, modern, brand-appropriate system that is clearly NOT a generic default. Reply EXACTLY 'ok', or 'retry:' then specific fixes. No other text.",
+          },
+          {
+            role: "user",
+            content: `Brand brief: ${briefHint.slice(0, 300) || "(none)"}
+Spec: accent #${theme.accent} · ink #${theme.ink} · paper #${theme.paper} · background ${theme.background} · cover ${theme.coverComposition} · accent ${theme.accentTreatment} · content ${theme.contentLayout} · heading ${theme.headingScale}${theme.headingUpper ? " UPPER" : ""} · metrics ${theme.metricsStyle} · fonts ${theme.fontSans}/${theme.fontSerif}
+Judge: does this feel like a distinct, modern 2025 deck that fits THIS brand (not a generic navy/coral template)? Are the palette and composition coherent and readable?`,
+          },
+        ],
+        maxTokens: 160,
+        temperature: 0,
+      },
+      usage,
+    );
+    const v = parseDesignValidation(typeof judge?.content === "string" ? judge.content : "ok");
+    if (v.ok) {
+      onEvent?.({ type: "stage", text: `design approved · ${theme.coverComposition}/${theme.background} · #${theme.accent}` });
+      return theme;
+    }
+    fixes = v.fixes;
+    onEvent?.({ type: "stage", text: `design check: retry · ${v.fixes.replace(/\s+/g, " ").slice(0, 90)}` });
+    // Hard gate already passed; accept after one director revision rather than
+    // burning every attempt on subjective taste.
+    if (i >= 1) {
+      onEvent?.({ type: "stage", text: "design hard-checks ok — accepting (director soft feedback only)" });
+      return theme;
+    }
+  }
+
+  return best ?? themeFromDirection(direction, { note: `${direction.label} (design fallback)`, directionId: direction.id });
 }
 
 export function themeToDnaBlurb(theme: DeckTheme): string {

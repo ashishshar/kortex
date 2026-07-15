@@ -41,6 +41,31 @@ function escapeAttr(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
+/** Heuristic: does the brief name a real product/company worth looking up? A
+ * CamelCase/brand-like token, or explicit product/company words. Used to decide
+ * whether to auto-research before planning — so copy is grounded in what the
+ * product ACTUALLY does instead of generic filler. Avoids a wasted research
+ * call for a purely abstract brief. Mirrors deck's named-company heuristic. */
+function looksLikeNamedProduct(brief: string): boolean {
+  if (/\b(my|our|company|startup|brand|product|app|saas|platform|webinar|launch|tool|service)\b/i.test(brief)) return true;
+  if (/[A-Z][a-zA-Z]*[A-Z0-9]/.test(brief)) return true; // CamelCase brand e.g. MyMindBase
+  return /\b[a-z0-9]+\s+[A-Z][a-zA-Z0-9]{2,}/.test(brief); // a capitalized proper noun mid-sentence
+}
+
+/** Build a research query that leads with the product/brand IDENTITY, not the
+ * page-type. A brief like "landing page for MyMindBase founder webinar" would
+ * otherwise return generic "how to build a webinar page" guides; leading with
+ * the brand token ("MyMindBase") returns facts about the actual product. Falls
+ * back to the whole brief when no clear brand token stands out. */
+function productResearchQuery(brief: string): string {
+  const camel = brief.match(/\b[A-Z][a-zA-Z0-9]*[A-Z0-9][a-zA-Z0-9]*\b/)?.[0]; // MyMindBase
+  const stripped = brief.replace(/^\s*(build|make|create|design|write)\s+(me\s+)?(a|an)\s+/i, "")
+    .replace(/\b(landing\s*page|website|web\s*page|home\s*page|site|page)\s+(for|about|of)\s+/i, "");
+  const proper = stripped.match(/\b[A-Z][a-zA-Z0-9]{2,}(?:\s+[A-Z][a-zA-Z0-9]+)?\b/)?.[0]; // "Acme Analytics"
+  const subject = camel || proper || stripped.slice(0, 80);
+  return `${subject} — what this product/company is, what it does, key features, who it is for`.slice(0, 200);
+}
+
 /**
  * webpage — ReAct agent like blogger/deck:
  * optional research → plan_landing_page (lock) → write_landing_page → export_webpage (+ fal stills).
@@ -101,7 +126,7 @@ const SPEC: PipelineSpec = {
   writerMaxTokens: 8000,
   firstTemperature: 0.85,
   retryTemperature: 0.7,
-  maxIterations: 3,
+  maxIterations: 4,
   acceptSoftReview: true,
   completenessCheck: (draft) => {
     if (!/<\/html\s*>/i.test(draft)) return false;
@@ -122,7 +147,7 @@ const SPEC: PipelineSpec = {
 
 const researchTopicTool: Tool = {
   name: "research_topic",
-  description: "OPTIONAL web search for CURRENT public info about a named company/product/offer. Call BEFORE plan_landing_page when the brief is thin. Findings feed the planner and writer. Unknowns stay [ADD:].",
+  description: "OPTIONAL web search for CURRENT public info about a named company/product/offer. Call BEFORE plan_landing_page when the brief is thin. IMPORTANT: lead the query with the PRODUCT/BRAND NAME and what it does (e.g. 'MyMindBase what it does features') — do NOT lead with the page type ('landing page for a webinar…'), which returns generic how-to guides instead of facts about the actual product. Findings feed the planner and writer. Unknowns stay [ADD:].",
   parameters: {
     type: "object",
     properties: { query: { type: "string", description: "Focused query, e.g. 'MyMindBase AI product landing page what it does'" } },
@@ -202,7 +227,45 @@ const planPageTool: Tool = {
     ctx.state.webpage_theme = theme;
     ctx.onEvent?.({ type: "stage", text: `theme locked: ${theme.note} · #${theme.accent} · ${theme.mode} · layout ${layoutVariant}` });
 
-    const research = typeof ctx.state.research === "string" ? ctx.state.research : "";
+    // Auto-research a named product when nothing has been looked up yet, so the
+    // plan + copy are grounded in what the product ACTUALLY does instead of
+    // generic filler (the live MyMindBase pages were all boilerplate because
+    // research never ran). This ONLY fills ctx.state.research — the exact same
+    // <web_data> the planner/writer already consume — so the design/layout/theme
+    // code path is completely untouched.
+    let research = typeof ctx.state.research === "string" ? ctx.state.research : "";
+    if (!research && looksLikeNamedProduct(brief)) {
+      const parts: string[] = [];
+      // Prefer reading the actual site when a URL/domain is in the brief.
+      const bare = brief.match(/\b(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+\.(?:ai|io|com|co|app|dev|net|org))\b/i);
+      if (bare) {
+        const url = bare[0].startsWith("http") ? bare[0] : `https://${bare[1]}`;
+        ctx.onEvent?.({ type: "stage", text: `reading the site: ${url}` });
+        try {
+          const page = await gateway(cfg, "/research", { url }, 45_000);
+          const md = typeof page?.markdown === "string" ? page.markdown.trim() : "";
+          if (md.length > 80) parts.push(`SITE CONTENT from ${url}:\n${md.slice(0, 4500)}`);
+        } catch { /* ignore */ }
+      }
+      const q = productResearchQuery(brief);
+      ctx.onEvent?.({ type: "stage", text: `researching the product before planning: ${q.slice(0, 60)}…` });
+      try {
+        const data = await gateway(cfg, "/research", { query: q }, 30_000);
+        const results = (data?.results as Array<{ title?: string; url?: string; description?: string }> | undefined) ?? [];
+        if (results.length) {
+          parts.push(results.slice(0, 8).map((r) => `- ${r.title ?? ""} (${r.url ?? ""}): ${r.description ?? ""}`).join("\n"));
+        }
+      } catch (e) {
+        ctx.onEvent?.({ type: "stage", text: `product research failed (${e instanceof Error ? e.message : "error"}) — proceeding with the brief only` });
+      }
+      if (parts.length) {
+        research = parts.join("\n\n");
+        ctx.state.research = research;
+        ctx.onEvent?.({ type: "stage", text: `product research saved — grounding copy in real facts` });
+      } else {
+        ctx.onEvent?.({ type: "stage", text: "product research found nothing — proceeding with the brief only" });
+      }
+    }
     const plan = await robustPlanLanding(cfg, ctx.usage, {
       brief,
       research,
@@ -277,7 +340,7 @@ const writePageTool: Tool = {
       ...SPEC,
       structuralLint: (html) => lintHtmlAgainstPlan(html, plan),
       acceptSoftReview: true,
-      maxIterations: 3,
+      maxIterations: 4,
       polishSystem: "", // skip polish — doubles runtime; export ships the reviewed draft
     };
 

@@ -9,6 +9,7 @@ import "./agents/index.js"; // registers all root agents
 import { orchestrate } from "./orchestrator.js";
 import { loadHistory, saveHistory, clearHistory } from "./memory.js";
 import { loadProfile, clearProfile, profilePath, rememberFact, foldIntoProfile } from "./profile.js";
+import { loadLearner, clearLearner, learnerPath } from "./learner.js";
 import { validateKey } from "./tg-keys.js";
 import { ensureOutDir, resolveOutDir, saveOutDir } from "./outdir.js";
 import { loadFalKey, saveFalKey } from "./fal.js";
@@ -37,6 +38,8 @@ ${chalk.bold("kortex")} v${pkg.version} — a system of ReAct agents
   kortex logout                clear the saved gateway key
   kortex profile               show what kortex has learned about you (local file)
   kortex profile reset         forget it all
+  kortex learner               show your student model — the tutor's memory of your level, goals & progress
+  kortex learner reset         forget the student model
   kortex remember "<fact>"     teach it a fact directly (e.g. your product, your voice)
 
 Every agent is a ReAct agent: it reasons, calls tools, observes results, and repeats.
@@ -327,6 +330,18 @@ async function main(): Promise<void> {
     const p = loadProfile();
     if (!p) console.log(chalk.dim(`No profile yet — kortex learns as you use it, or teach it directly:  kortex remember "I run a SaaS for dentists"\n(file: ${profilePath()})`));
     else console.log(`${chalk.dim(`(local file: ${profilePath()} — edit freely, "kortex profile reset" to forget)`)}\n\n${p}`);
+    return;
+  }
+
+  if (cmd === "learner") {
+    if ((args[1] || "").toLowerCase() === "reset") {
+      clearLearner();
+      console.log(chalk.green("Learner profile forgotten — the tutor starts fresh with you."));
+      return;
+    }
+    const l = loadLearner();
+    if (!l) console.log(chalk.dim(`No learner profile yet — the tutor builds one as you learn (your level, goals, mastered vs weak concepts).\n(file: ${learnerPath()})`));
+    else console.log(`${chalk.dim(`(your student model — local file: ${learnerPath()} — edit freely, "kortex learner reset" to forget)`)}\n\n${l}`);
     return;
   }
 

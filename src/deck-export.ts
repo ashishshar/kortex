@@ -286,7 +286,18 @@ export function sanitizeMetricValue(raw: string): { display: string; fontSize: n
 }
 
 /** Fix metrics/stat bullets in-memory before paint — belt after writer+lint. */
-function sanitizeSlideForExport(s: Slide): Slide {
+function sanitizeSlideForExport(sIn: Slide): Slide {
+  // Clean EVERY heading first: strip a leaked leading bullet/hash ("- Traditional
+  // agencies…" → "Traditional agencies…") and turn a stray separator pipe into an
+  // em-dash ("LIVE SITE | market-facing proof" → "LIVE SITE — market-facing proof").
+  // These artifacts were rendering literally on matrix/metrics slides.
+  const cleanHeading = sIn.heading
+    .replace(/^\s*[-*#]+\s*/, "")
+    .replace(/\s*\|\s*/g, " — ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  const s: Slide = cleanHeading && cleanHeading !== sIn.heading ? { ...sIn, heading: cleanHeading } : sIn;
+
   if (s.type === "metrics") {
     const bullets = s.bullets.map((b) => {
       if (!b.includes("|")) return `— | ${b}`;
@@ -319,7 +330,21 @@ function sanitizeSlideForExport(s: Slide): Slide {
     const h = s.heading.replace(/^#+\s*/, "").replace(/^[-*]\s*/, "").trim();
     return { ...s, heading: h || s.heading };
   }
-  return s;
+  // Every other bullet-bearing type: normalize stray "label | value" pipes into
+  // readable text. This is the fix for the pipe-artifact bug (e.g. a writer put
+  // metric syntax "Team | [ADD: …]" on a two-column slide → rendered as raw
+  // "Team | | [ADD: …]"). Image markers contain no "|", so this never touches
+  // [[SITE_SHOT:…]]/[[FAL_IMG:…]] — binding stays intact.
+  const fix = (b: string): string => {
+    if (!b.includes("|")) return b;
+    if (SITE_SHOT_RE.test(b.trim()) || FAL_IMG_MARKER_RE.test(b.trim()) || LOCAL_IMG_RE.test(b.trim())) return b;
+    return b.split("|").map((x) => x.trim()).filter(Boolean).join(" — ").replace(/\s{2,}/g, " ").trim();
+  };
+  return {
+    ...s,
+    bullets: s.bullets.map(fix),
+    rightBullets: s.rightBullets ? s.rightBullets.map(fix) : s.rightBullets,
+  };
 }
 
 function bulletItems(items: string[]) {
@@ -339,61 +364,77 @@ function matrixFills(t: DeckTheme): string[] {
   return [t.paper, t.soft, "FFF7ED", "ECFDF5"];
 }
 
-function drawHeaderRule(slide: PptxSlide, pptx: Presentation, t: DeckTheme, y = 0.9): void {
-  if (t.ruleStyle === "none") return;
-  if (t.ruleStyle === "full") {
-    slide.addShape(pptx.ShapeType.rect, { x: 0.5, y, w: 9.0, h: 0.03, fill: { color: t.accent } });
-    return;
+function drawHeaderRule(slide: PptxSlide, pptx: Presentation, t: DeckTheme, y = 0.9, x = 0.5, w = 9.0): void {
+  switch (t.accentTreatment) {
+    case "none":
+    case "side-rail": // the rail is drawn separately at the slide edge
+      return;
+    case "top-line":
+      slide.addShape(pptx.ShapeType.rect, { x, y, w, h: 0.022, fill: { color: t.accent } });
+      return;
+    case "block-tab":
+      slide.addShape(pptx.ShapeType.rect, { x, y: y - 0.03, w: 0.55, h: 0.1, fill: { color: t.accent } });
+      return;
+    case "underbar":
+    default:
+      slide.addShape(pptx.ShapeType.rect, { x, y, w: 1.1, h: 0.05, fill: { color: t.accent } });
   }
-  slide.addShape(pptx.ShapeType.rect, { x: 0.5, y, w: 1.1, h: 0.05, fill: { color: t.accent } });
 }
 
+/** Pick a readable text color over a solid fill (luminance test). */
+function readableOn(hex: string, light = "FFFFFF", dark = "1A1C20"): string {
+  const h = hex.replace(/^#/, "");
+  if (h.length < 6) return dark;
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.6 ? dark : light;
+}
+
+/** Cover/section composition — driven by the model's `coverComposition` choice
+ * (one of 6), NOT a hardcoded family. This is where deck-to-deck variety lives. */
 function renderTitleSlide(pptx: Presentation, slide: PptxSlide, s: Slide, t: DeckTheme, fg: string, mutedFg: string): void {
   const sans = t.fontSans;
   const serif = t.fontSerif;
-  const headFace = t.layoutFamily === "editorial-serif" ? serif : sans;
-  const align = t.titleAlign;
+  const headFace = t.coverComposition === "centered" ? serif : sans;
 
-  if (t.layoutFamily === "full-bleed-band") {
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.45, h: 5.63, fill: { color: t.accent } });
-    slide.addText(s.heading, {
-      x: 0.85, y: 2.0, w: 8.4, h: 1.6, fontSize: 40, bold: true, color: fg, fontFace: headFace, align, margin: 0,
-    });
-    if (s.bullets[0]) {
-      slide.addText(s.bullets[0], { x: 0.85, y: 3.75, w: 8.0, h: 0.7, fontSize: 18, color: mutedFg, fontFace: sans, align });
+  switch (t.coverComposition) {
+    case "tinted-field": {
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 5.63, fill: { color: t.accent } });
+      const tf = readableOn(t.accent, "FFFFFF", t.ink);
+      slide.addText(s.heading, { x: 0.7, y: 2.0, w: 8.6, h: 1.9, fontSize: 46, bold: true, color: tf, fontFace: sans, margin: 0 });
+      if (s.bullets[0]) slide.addText(s.bullets[0], { x: 0.72, y: 4.0, w: 8.2, h: 0.7, fontSize: 18, color: tf, fontFace: sans });
+      return;
     }
-    return;
-  }
-
-  if (t.layoutFamily === "editorial-serif") {
-    slide.addText(s.heading, {
-      x: 0.8, y: 1.9, w: 8.4, h: 1.8, fontSize: 42, bold: true, color: fg, fontFace: serif, align: "center", margin: 0,
-    });
-    slide.addShape(pptx.ShapeType.rect, { x: 4.2, y: 3.85, w: 1.6, h: 0.04, fill: { color: t.accent2 } });
-    if (s.bullets[0]) {
-      slide.addText(s.bullets[0], { x: 1.2, y: 4.1, w: 7.6, h: 0.7, fontSize: 16, color: mutedFg, fontFace: sans, align: "center" });
+    case "centered": {
+      slide.addText(s.heading, { x: 0.8, y: 1.85, w: 8.4, h: 1.9, fontSize: 42, bold: true, color: fg, fontFace: serif, align: "center", margin: 0 });
+      slide.addShape(pptx.ShapeType.rect, { x: 4.35, y: 3.95, w: 1.3, h: 0.04, fill: { color: t.accent } });
+      if (s.bullets[0]) slide.addText(s.bullets[0], { x: 1.2, y: 4.2, w: 7.6, h: 0.7, fontSize: 16, color: mutedFg, fontFace: sans, align: "center" });
+      return;
     }
-    return;
-  }
-
-  if (t.layoutFamily === "brutal-blocks") {
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 4.85, w: 10, h: 0.78, fill: { color: t.accent } });
-    slide.addText(s.heading, {
-      x: 0.55, y: 1.7, w: 8.9, h: 1.8, fontSize: 44, bold: true, color: fg, fontFace: sans, align: "left", margin: 0,
-    });
-    if (s.bullets[0]) {
-      slide.addText(s.bullets[0], { x: 0.55, y: 3.7, w: 8.5, h: 0.7, fontSize: 18, color: mutedFg, fontFace: sans });
+    case "bottom-bar": {
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 5.35, w: 10, h: 0.28, fill: { color: t.accent } });
+      slide.addText(s.heading, { x: 0.6, y: 3.4, w: 8.8, h: 1.5, fontSize: 40, bold: true, color: fg, fontFace: headFace, margin: 0, valign: "bottom" });
+      if (s.bullets[0]) slide.addText(s.bullets[0], { x: 0.62, y: 4.85, w: 8.6, h: 0.45, fontSize: 15, color: mutedFg, fontFace: sans });
+      return;
     }
-    return;
-  }
-
-  // classic-bar
-  slide.addShape(pptx.ShapeType.rect, { x: 0.55, y: 1.85, w: 1.15, h: 0.06, fill: { color: t.accent2 } });
-  slide.addText(s.heading, {
-    x: 0.55, y: 2.15, w: 8.9, h: 1.5, fontSize: 40, bold: true, color: fg, fontFace: headFace, align, margin: 0,
-  });
-  if (s.bullets[0]) {
-    slide.addText(s.bullets[0], { x: 0.55, y: 3.7, w: 8.5, h: 0.7, fontSize: 18, color: mutedFg, fontFace: sans, align });
+    case "oversized": {
+      slide.addText(s.heading, { x: 0.5, y: 0.9, w: 9.0, h: 3.5, fontSize: 58, bold: true, color: fg, fontFace: sans, margin: 0, valign: "top", charSpacing: -1 });
+      slide.addShape(pptx.ShapeType.rect, { x: 0.55, y: 4.6, w: 1.4, h: 0.06, fill: { color: t.accent } });
+      if (s.bullets[0]) slide.addText(s.bullets[0], { x: 0.55, y: 4.8, w: 8.5, h: 0.6, fontSize: 17, color: mutedFg, fontFace: sans });
+      return;
+    }
+    case "side-rail": {
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.5, h: 5.63, fill: { color: t.accent } });
+      slide.addText(s.heading, { x: 1.0, y: 2.0, w: 8.3, h: 1.7, fontSize: 42, bold: true, color: fg, fontFace: headFace, margin: 0 });
+      if (s.bullets[0]) slide.addText(s.bullets[0], { x: 1.02, y: 3.8, w: 8.1, h: 0.7, fontSize: 18, color: mutedFg, fontFace: sans });
+      return;
+    }
+    case "left-anchor":
+    default: {
+      slide.addShape(pptx.ShapeType.rect, { x: 0.55, y: 1.85, w: 1.15, h: 0.06, fill: { color: t.accent } });
+      slide.addText(s.heading, { x: 0.55, y: 2.15, w: 8.9, h: 1.5, fontSize: 40, bold: true, color: fg, fontFace: headFace, margin: 0 });
+      if (s.bullets[0]) slide.addText(s.bullets[0], { x: 0.55, y: 3.7, w: 8.5, h: 0.7, fontSize: 18, color: mutedFg, fontFace: sans });
+    }
   }
 }
 
@@ -427,6 +468,7 @@ function renderMetrics(pptx: Presentation, slide: PptxSlide, s: Slide, t: DeckTh
     if (t.metricsStyle === "plates") {
       slide.addShape(pptx.ShapeType.rect, {
         x, y: 1.4, w: cardW, h: 3.2, fill: { color: i === 0 ? t.ink : t.paper },
+        ...(i === 0 ? {} : { line: { color: "D6D8DC", width: 1 } }),
       });
       const numColor = i === 0 ? t.white : t.accent;
       const labColor = i === 0 ? t.mutedLight : t.muted;
@@ -444,6 +486,7 @@ function renderMetrics(pptx: Presentation, slide: PptxSlide, s: Slide, t: DeckTh
       x, y: 1.4, w: cardW, h: 3.2,
       fill: { color: i === 1 ? t.ink : t.paper },
       rectRadius: radius,
+      ...(i === 1 ? {} : { line: { color: "D6D8DC", width: 1 } }),
     });
     const numColor = i === 1 ? t.white : t.accent;
     const labColor = i === 1 ? t.mutedLight : t.muted;
@@ -456,21 +499,41 @@ function renderMetrics(pptx: Presentation, slide: PptxSlide, s: Slide, t: DeckTh
   });
 }
 
-function renderSlide(pptx: Presentation, s: Slide, t: DeckTheme): void {
+/** Slide types that sit on a plain background and benefit from a running
+ * footer (brand + page number) — the "designed deck" signal, and it frames the
+ * lower third so a short slide doesn't read as an empty half-page. Skipped on
+ * cover/section (statement slides) and split/photo-band (bottom-edge imagery). */
+const FOOTER_TYPES = new Set(["content", "two-column", "matrix", "metrics", "steps", "stat", "quote"]);
+
+function renderSlide(pptx: Presentation, s: Slide, t: DeckTheme, meta?: { index: number; total: number; brand: string }): void {
   const slide = pptx.addSlide();
+  const isStatement = s.type === "section" || s.type === "title";
   const darkCover = t.coverStyle === "dark-field";
-  const dark = s.type === "section" || (s.type === "title" && darkCover);
-  slide.background = { color: dark ? t.darkBg : (t.layoutFamily === "editorial-serif" && !dark ? t.paper : t.white) };
+  const bodyDark = t.background === "dark";
+  const dark = isStatement ? darkCover : bodyDark;
+  const statementBg = darkCover ? t.darkBg : (t.background === "paper" ? t.paper : t.white);
+  const bodyBg = t.background === "paper" ? t.paper : t.background === "tinted" ? t.soft : t.background === "dark" ? t.darkBg : t.white;
+  slide.background = { color: isStatement ? statementBg : bodyBg };
   const fg = dark ? t.white : t.ink;
   const mutedFg = dark ? t.mutedLight : t.muted;
   const sans = t.fontSans;
   const serif = t.fontSerif;
-  const headFace = t.layoutFamily === "editorial-serif" ? serif : sans;
-  const contentX = t.layoutFamily === "full-bleed-band" ? 0.75 : 0.5;
-  const contentW = t.layoutFamily === "full-bleed-band" ? 8.7 : 9.0;
+  // Serif headings for editorial systems, sans otherwise — a real design choice
+  // the model influences via contentLayout / coverComposition / paper background.
+  const editorial = t.contentLayout === "wide-margin" || t.coverComposition === "centered" || t.background === "paper";
+  const headFace = editorial ? serif : sans;
+  // side-rail accent: a vertical bar down the left edge; content shifts right.
+  const railed = t.accentTreatment === "side-rail" && !isStatement;
+  const contentX = railed ? 0.95 : (t.contentLayout === "wide-margin" ? 0.9 : 0.5);
+  const contentW = railed ? 8.55 : (t.contentLayout === "wide-margin" ? 8.2 : 9.0);
+  if (railed) {
+    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.22, h: 5.63, fill: { color: t.accent } });
+  }
 
-  if (t.layoutFamily === "full-bleed-band" && !dark) {
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.28, h: 5.63, fill: { color: t.accent } });
+  if (meta && FOOTER_TYPES.has(s.type)) {
+    slide.addShape(pptx.ShapeType.rect, { x: contentX, y: 5.26, w: contentW, h: 0.012, fill: { color: t.line } });
+    if (meta.brand) slide.addText(meta.brand, { x: contentX, y: 5.31, w: 5, h: 0.28, fontSize: 9, color: mutedFg, fontFace: sans, valign: "middle" });
+    slide.addText(`${meta.index} / ${meta.total}`, { x: contentX + contentW - 1.5, y: 5.31, w: 1.5, h: 0.28, fontSize: 9, color: mutedFg, align: "right", fontFace: sans, valign: "middle" });
   }
 
   if (s.type === "title") {
@@ -509,12 +572,14 @@ function renderSlide(pptx: Presentation, s: Slide, t: DeckTheme): void {
     slide.addText(bulletItems(s.bullets), {
       x: textX, y: 1.7, w: 4.45, h: 3.4, fontSize: 15, color: fg, fontFace: sans, valign: "top",
     });
-    slide.addShape(pptx.ShapeType.rect, { x: imgX, y: 0, w: 4.85, h: 5.63, fill: { color: t.paper } });
+    slide.addShape(pptx.ShapeType.rect, { x: imgX, y: 0, w: 4.85, h: 5.63, fill: { color: t.ink } });
     try {
+      // Full-bleed: cover the panel edge-to-edge (crop overflow) instead of
+      // letterboxing a small screenshot inside paper margins.
       slide.addImage({
         path: s.imagePath,
         x: imgX, y: 0, w: 4.85, h: 5.63,
-        sizing: { type: "contain", w: 4.85, h: 5.63 },
+        sizing: { type: "cover", w: 4.85, h: 5.63 },
       });
     } catch {
       slide.addText("[site screenshot]", {
@@ -535,13 +600,14 @@ function renderSlide(pptx: Presentation, s: Slide, t: DeckTheme): void {
     });
     const bandY = 3.25;
     const bandH = 2.38;
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: bandY, w: 10, h: bandH, fill: { color: t.paper } });
+    slide.addShape(pptx.ShapeType.rect, { x: 0, y: bandY, w: 10, h: bandH, fill: { color: t.ink } });
     if (s.imagePath && fs.existsSync(s.imagePath)) {
       try {
+        // Full-bleed band: cover the full-width strip edge-to-edge.
         slide.addImage({
           path: s.imagePath,
           x: 0, y: bandY, w: 10, h: bandH,
-          sizing: { type: "contain", w: 10, h: bandH },
+          sizing: { type: "cover", w: 10, h: bandH },
         });
       } catch {
         slide.addShape(pptx.ShapeType.rect, { x: 0, y: bandY, w: 10, h: bandH, fill: { color: t.paper } });
@@ -555,33 +621,46 @@ function renderSlide(pptx: Presentation, s: Slide, t: DeckTheme): void {
     return;
   }
 
-  // Shared header for structured layouts
-  slide.addText(s.heading, {
-    x: contentX, y: 0.28, w: contentW, h: 0.55, fontSize: t.layoutFamily === "brutal-blocks" ? 26 : 24,
-    bold: true, color: fg, fontFace: headFace, margin: 0, align: t.titleAlign,
+  // Shared header for structured layouts — heading scale/case/alignment are the
+  // model's design choices, interpreted here.
+  const headSize = t.headingScale === "display" ? 34 : t.headingScale === "compact" ? 23 : 28;
+  const headAlign = t.contentLayout === "centered" ? "center" : "left";
+  const headText = t.headingUpper ? s.heading.toUpperCase() : s.heading;
+  slide.addText(headText, {
+    x: contentX, y: 0.42, w: contentW, h: 0.8, fontSize: headSize,
+    bold: true, color: fg, fontFace: headFace, margin: 0, align: headAlign,
+    charSpacing: t.headingUpper ? 1 : 0,
   });
-  drawHeaderRule(slide, pptx, t, 0.9);
+  const ruleY = t.headingScale === "display" ? 1.35 : 1.15;
+  drawHeaderRule(slide, pptx, t, ruleY, headAlign === "center" ? contentX + contentW / 2 - 0.55 : contentX, contentW);
 
   if (s.type === "matrix") {
     const cells = [...s.bullets, "", "", "", ""].slice(0, 4);
     const positions = [
-      [contentX, 1.2], [contentX + 4.6, 1.2],
-      [contentX, 3.25], [contentX + 4.6, 3.25],
+      [contentX, 1.55], [contentX + 4.6, 1.55],
+      [contentX, 3.5], [contentX + 4.6, 3.5],
     ] as const;
-    const fills = matrixFills(t);
+    // Cards must contrast with WHATEVER background the model chose. Always-light
+    // cards + a visible border keep them delineated on white, paper, tinted, or
+    // dark slides (they used to vanish when background === paper). Text is dark
+    // on the light card, so it stays readable everywhere.
+    const lightCard = bodyBg.toUpperCase() === "FFFFFF" ? "F4F5F7" : "FFFFFF";
+    const fills = [lightCard, "F0F1F4", "FFF6EC", "EDFAF2"];
+    const cardBorder = { color: "D6D8DC", width: 1 };
     const radius = t.cardRadius;
     cells.forEach((text, i) => {
+      if (!text.trim()) return; // empty quadrant → render nothing (no "Q4" placeholder)
       const [x, y] = positions[i];
       if (radius <= 0.01) {
-        slide.addShape(pptx.ShapeType.rect, { x, y, w: 4.4, h: 1.85, fill: { color: fills[i] } });
+        slide.addShape(pptx.ShapeType.rect, { x, y, w: 4.4, h: 1.85, fill: { color: fills[i] }, line: cardBorder });
       } else {
-        slide.addShape(pptx.ShapeType.roundRect, { x, y, w: 4.4, h: 1.85, fill: { color: fills[i] }, rectRadius: radius });
+        slide.addShape(pptx.ShapeType.roundRect, { x, y, w: 4.4, h: 1.85, fill: { color: fills[i] }, rectRadius: radius, line: cardBorder });
       }
       const [label, ...rest] = text.split(":");
-      slide.addText(label?.trim() || `Quadrant ${i + 1}`, {
+      slide.addText(label?.trim() || text, {
         x: x + 0.2, y: y + 0.25, w: 4.0, h: 0.4, fontSize: 14, bold: true, color: t.ink, fontFace: sans,
       });
-      slide.addText(rest.join(":").trim() || text, {
+      if (rest.length) slide.addText(rest.join(":").trim(), {
         x: x + 0.2, y: y + 0.7, w: 4.0, h: 0.9, fontSize: 13, color: t.muted, fontFace: sans,
       });
     });
@@ -660,7 +739,7 @@ function renderSlide(pptx: Presentation, s: Slide, t: DeckTheme): void {
   // content default — optional bottom site strip (close / brand beat)
   const hasStrip = !!(s.imagePath && fs.existsSync(s.imagePath));
   slide.addText(bulletItems(s.bullets), {
-    x: contentX, y: 1.2, w: contentW, h: hasStrip ? 2.2 : 3.8, fontSize: 16, color: fg, fontFace: sans, valign: "top",
+    x: contentX, y: 1.55, w: contentW, h: hasStrip ? 2.0 : 3.4, fontSize: 18, color: fg, fontFace: sans, valign: "top", lineSpacingMultiple: 1.35,
   });
   if (hasStrip) {
     try {
@@ -705,15 +784,61 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
     return lines.length ? lines : [""];
   };
 
-  for (const s of slides) {
+  // Draw an image so it COVERS the box edge-to-edge (crop overflow), clipped to
+  // the box — the pptx `sizing: cover` equivalent, which pdf-lib lacks natively.
+  // `anchor` "top" keeps a page header/hero visible when cropping the bottom.
+  type ImgLike = { width: number; height: number };
+  const drawImageCover = (
+    pg: ReturnType<typeof doc.addPage>,
+    img: ImgLike,
+    box: { x: number; y: number; width: number; height: number },
+    anchor: "top" | "center" = "top",
+  ): void => {
+    const scale = Math.max(box.width / img.width, box.height / img.height);
+    const iw = img.width * scale;
+    const ih = img.height * scale;
+    const ix = box.x + (box.width - iw) / 2;
+    const iy = anchor === "top" ? box.y + box.height - ih : box.y + (box.height - ih) / 2;
+    pg.pushOperators(
+      pushGraphicsState(),
+      moveTo(box.x, box.y),
+      lineTo(box.x + box.width, box.y),
+      lineTo(box.x + box.width, box.y + box.height),
+      lineTo(box.x, box.y + box.height),
+      closePath(),
+      clip(),
+      endPath(),
+    );
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    pg.drawImage(img as any, { x: ix, y: iy, width: iw, height: ih });
+    pg.pushOperators(popGraphicsState());
+  };
+
+  const C_LINE = hexToRgbColor(t.line);
+  const brand = slides.find((s) => s.type === "title")?.heading || slides[0]?.heading || "";
+  for (let slideIdx = 0; slideIdx < slides.length; slideIdx++) {
+    const s = slides[slideIdx];
     const page = doc.addPage([PAGE_W, PAGE_H]);
+    const isStatement = s.type === "section" || s.type === "title";
     const darkCover = t.coverStyle === "dark-field";
-    const dark = s.type === "section" || (s.type === "title" && darkCover);
-    page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: PAGE_H, color: dark ? C_DARK : C_WHITE });
+    const bodyDark = t.background === "dark";
+    const dark = isStatement ? darkCover : bodyDark;
+    const C_SOFT = hexToRgbColor(t.soft);
+    const statementBg = darkCover ? C_DARK : (t.background === "paper" ? C_PAPER : C_WHITE);
+    const bodyBg = t.background === "paper" ? C_PAPER : t.background === "tinted" ? C_SOFT : t.background === "dark" ? C_DARK : C_WHITE;
+    page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: PAGE_H, color: isStatement ? statementBg : bodyBg });
     const fg = dark ? C_WHITE : C_INK;
     const mutedFg = dark ? C_MUTED_LIGHT : C_MUTED;
     const margin = 44;
     const maxW = PAGE_W - margin * 2;
+
+    if (FOOTER_TYPES.has(s.type)) {
+      page.drawRectangle({ x: margin, y: 26, width: maxW, height: 0.6, color: C_LINE });
+      if (brand) page.drawText(pdfSafe(brand).slice(0, 48), { x: margin, y: 14, size: 7, font: sans, color: mutedFg });
+      const pg = `${slideIdx + 1} / ${slides.length}`;
+      const pgW = sans.widthOfTextAtSize(pg, 7);
+      page.drawText(pg, { x: PAGE_W - margin - pgW, y: 14, size: 7, font: sans, color: mutedFg });
+    }
 
     const drawLines = (lines: string[], f: typeof sans, size: number, x: number, startY: number, color = fg, gap = 6): number => {
       let y = startY;
@@ -725,9 +850,44 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
     };
 
     if (s.type === "title" || s.type === "section") {
+      const comp = s.type === "section" ? "left-anchor" : t.coverComposition;
+      const headF = comp === "centered" ? serifBold : serifBold;
+      if (comp === "tinted-field" && s.type === "title") {
+        page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: PAGE_H, color: C_ACCENT });
+        const tf = hexToRgbColor(readableOn(t.accent, "FFFFFF", t.ink));
+        const a = drawLines(wrap(s.heading, serifBold, 34, maxW), serifBold, 34, margin, PAGE_H - 150, tf);
+        if (s.bullets[0]) drawLines(wrap(s.bullets[0], sans, 13, maxW), sans, 13, margin, a - 8, tf);
+        continue;
+      }
+      if (comp === "centered" && s.type === "title") {
+        const lines = wrap(s.heading, serifBold, 30, maxW - 80);
+        let y = PAGE_H / 2 + lines.length * 18;
+        for (const l of lines) { const w = serifBold.widthOfTextAtSize(l, 30); page.drawText(l, { x: (PAGE_W - w) / 2, y: y - 30, size: 30, font: serifBold, color: fg }); y -= 36; }
+        page.drawRectangle({ x: PAGE_W / 2 - 26, y: y - 4, width: 52, height: 3, color: C_ACCENT });
+        continue;
+      }
+      if (comp === "oversized" && s.type === "title") {
+        const after = drawLines(wrap(s.heading, serifBold, 46, maxW), serifBold, 46, margin, PAGE_H - 70, fg, 6);
+        page.drawRectangle({ x: margin, y: after - 16, width: 96, height: 5, color: C_ACCENT });
+        if (s.bullets[0]) drawLines(wrap(s.bullets[0], sans, 13, maxW), sans, 13, margin, after - 30, mutedFg);
+        continue;
+      }
+      if (comp === "bottom-bar" && s.type === "title") {
+        page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: 20, color: C_ACCENT });
+        const after = drawLines(wrap(s.heading, serifBold, 32, maxW), serifBold, 32, margin, 130, fg);
+        if (s.bullets[0]) drawLines(wrap(s.bullets[0], sans, 12, maxW), sans, 12, margin, after - 6, mutedFg);
+        continue;
+      }
+      if (comp === "side-rail" && s.type === "title") {
+        page.drawRectangle({ x: 0, y: 0, width: 26, height: PAGE_H, color: C_ACCENT });
+        const after = drawLines(wrap(s.heading, serifBold, 32, maxW - 30), serifBold, 32, margin + 20, PAGE_H / 2 + 40, fg);
+        if (s.bullets[0]) drawLines(wrap(s.bullets[0], sans, 13, maxW - 30), sans, 13, margin + 20, after - 6, mutedFg);
+        continue;
+      }
+      // left-anchor (default) + all sections
       const size = s.type === "title" ? 32 : 26;
-      page.drawRectangle({ x: margin, y: PAGE_H / 2 + size + 18, width: 86, height: 4, color: s.type === "title" ? C_ACCENT2 : C_ACCENT });
-      const after = drawLines(wrap(s.heading, serifBold, size, maxW), serifBold, size, margin, PAGE_H / 2 + size + 6);
+      page.drawRectangle({ x: margin, y: PAGE_H / 2 + size + 18, width: 86, height: 4, color: C_ACCENT });
+      const after = drawLines(wrap(s.heading, headF, size, maxW), headF, size, margin, PAGE_H / 2 + size + 6);
       if (s.bullets[0]) drawLines(wrap(s.bullets[0], sans, 13, maxW), sans, 13, margin, after - 4, mutedFg);
       continue;
     }
@@ -771,16 +931,8 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
         } catch {
           img = await doc.embedJpg(bytes);
         }
-        page.drawRectangle({ x: imgBox.x, y: imgBox.y, width: imgBox.width, height: imgBox.height, color: C_PAPER });
-        const scale = Math.min(imgBox.width / img.width, imgBox.height / img.height);
-        const iw = img.width * scale;
-        const ih = img.height * scale;
-        page.drawImage(img, {
-          x: imgBox.x + (imgBox.width - iw) / 2,
-          y: imgBox.y + (imgBox.height - ih) / 2,
-          width: iw,
-          height: ih,
-        });
+        page.drawRectangle({ x: imgBox.x, y: imgBox.y, width: imgBox.width, height: imgBox.height, color: C_INK });
+        drawImageCover(page, img, imgBox, "top");
       } catch {
         page.drawRectangle({ x: imgBox.x, y: imgBox.y, width: imgBox.width, height: imgBox.height, color: C_PAPER });
       }
@@ -803,16 +955,8 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
           const bytes = fs.readFileSync(s.imagePath);
           let img;
           try { img = await doc.embedPng(bytes); } catch { img = await doc.embedJpg(bytes); }
-          page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: bandH, color: C_PAPER });
-          const scale = Math.min(PAGE_W / img.width, bandH / img.height);
-          const iw = img.width * scale;
-          const ih = img.height * scale;
-          page.drawImage(img, {
-            x: (PAGE_W - iw) / 2,
-            y: (bandH - ih) / 2,
-            width: iw,
-            height: ih,
-          });
+          page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: bandH, color: C_INK });
+          drawImageCover(page, img, { x: 0, y: 0, width: PAGE_W, height: bandH }, "top");
         } catch {
           page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: bandH, color: C_PAPER });
         }
@@ -823,7 +967,7 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
     }
 
     // heading + accent
-    const after = drawLines(wrap(s.heading, serifBold, 18, maxW), serifBold, 18, margin, PAGE_H - 28);
+    const after = drawLines(wrap(s.heading, serifBold, 22, maxW), serifBold, 22, margin, PAGE_H - 34) - 4;
     page.drawRectangle({ x: margin, y: after - 4, width: 72, height: 3, color: C_ACCENT });
 
     if (s.type === "metrics") {
@@ -835,7 +979,12 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
         const { display } = sanitizeMetricValue(parts[0] || "");
         const label = parts.slice(1).join(" ").trim() || "";
         const x = margin + i * (cardW + 12);
-        page.drawRectangle({ x, y: 70, width: cardW, height: 200, color: i === 1 ? C_INK : C_PAPER });
+        const lightCard = t.background === "light" ? hexToRgbColor("F4F5F7") : C_WHITE;
+        page.drawRectangle({
+          x, y: 70, width: cardW, height: 200,
+          color: i === 1 ? C_INK : lightCard,
+          ...(i === 1 ? {} : { borderColor: hexToRgbColor("D6D8DC"), borderWidth: 1 }),
+        });
         const col = i === 1 ? C_WHITE : C_ACCENT;
         const size = display.length > 8 ? 22 : 28;
         const nw = serifBold.widthOfTextAtSize(pdfSafe(display), size);
@@ -848,10 +997,12 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
     if (s.type === "matrix") {
       const cells = [...s.bullets, "", "", "", ""].slice(0, 4);
       const coords = [[margin, 200], [margin + maxW / 2 + 6, 200], [margin, 70], [margin + maxW / 2 + 6, 70]];
+      const mFill = [t.background === "light" ? hexToRgbColor("F4F5F7") : C_WHITE, hexToRgbColor("F0F1F4"), hexToRgbColor("FFF6EC"), hexToRgbColor("EDFAF2")];
       cells.forEach((text, i) => {
+        if (!text.trim()) return; // empty quadrant → render nothing
         const [x, y] = coords[i];
-        page.drawRectangle({ x, y, width: maxW / 2 - 8, height: 110, color: C_PAPER });
-        drawLines(wrap(text || `Q${i + 1}`, sans, 11, maxW / 2 - 24), sans, 11, x + 10, y + 95, C_INK);
+        page.drawRectangle({ x, y, width: maxW / 2 - 8, height: 110, color: mFill[i], borderColor: hexToRgbColor("D6D8DC"), borderWidth: 1 });
+        drawLines(wrap(text, sans, 11, maxW / 2 - 24), sans, 11, x + 10, y + 95, C_INK);
       });
       continue;
     }
@@ -882,19 +1033,20 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
     }
 
     // content / two-column
+    const bodySize = s.type === "two-column" ? 12 : 13;
     const drawBullets = (bullets: string[], x: number, colW: number, startY: number) => {
       let y = startY;
       for (const b of bullets) {
-        page.drawText("-", { x, y: y - 12, size: 12, font: sans, color: fg });
-        y = drawLines(wrap(b, sans, 12, colW - 14), sans, 12, x + 14, y, fg, 4) - 4;
+        page.drawText("-", { x, y: y - bodySize, size: bodySize, font: sans, color: fg });
+        y = drawLines(wrap(b, sans, bodySize, colW - 14), sans, bodySize, x + 14, y, fg, 9) - 8;
       }
     };
     if (s.type === "two-column") {
       const colW = (maxW - 24) / 2;
-      drawBullets(s.bullets, margin, colW, after - 22);
-      drawBullets(s.rightBullets ?? [], margin + colW + 24, colW, after - 22);
+      drawBullets(s.bullets, margin, colW, after - 26);
+      drawBullets(s.rightBullets ?? [], margin + colW + 24, colW, after - 26);
     } else {
-      drawBullets(s.bullets, margin, maxW, after - 22);
+      drawBullets(s.bullets, margin, maxW, after - 26);
     }
   }
   fs.writeFileSync(file, await doc.save());
@@ -903,30 +1055,52 @@ async function renderDeckPdf(slides: Slide[], file: string, t: DeckTheme): Promi
 /**
  * Attach captured company-site PNGs onto slides that carry [[SITE_SHOT]] markers.
  * Honors split / photo-band / content / title markers; auto-fills early splits last.
+ * Never force the same hero PNG onto every slide when the index/key is missing.
  */
 export function bindSiteShots(slides: Slide[], sitePaths: string[]): Slide[] {
   if (!sitePaths.length) return slides;
   let autoIdx = 0;
+  const used = new Set<string>();
   return slides.map((s) => {
     const canTake =
       s.type === "split" || s.type === "photo-band" || s.type === "content" || s.type === "title";
     if (!canTake) return s;
     if (s.imagePath?.startsWith("site:")) {
-      const n = Number(s.imagePath.slice(5)) || 0;
-      const p = sitePaths[n] || sitePaths[0];
-      return p
-        ? {
-          ...s,
-          imagePath: p,
-          shotIndex: s.shotIndex ?? n,
-          imageSide: s.imageSide ?? ((s.shotIndex ?? n) % 2 === 1 ? "left" : "right"),
-        }
-        : { ...s, imagePath: undefined };
+      const token = s.imagePath.slice(5);
+      let p: string | undefined;
+      let n = 0;
+      if (/^\d+$/.test(token)) {
+        n = Number(token);
+        p = sitePaths[n];
+      } else {
+        // Semantic key (brands/features/…) — match filename, never fall back to shot 0
+        const key = token.toLowerCase();
+        p = sitePaths.find((x) => path.basename(x).toLowerCase().includes(`-${key}`) || path.basename(x).toLowerCase().includes(key));
+      }
+      // Duplicate of a path already used → leave clean rather than repeating the same shot
+      if (p && used.has(p) && (s.type === "split" || s.type === "photo-band")) {
+        return { ...s, imagePath: undefined, shotIndex: undefined };
+      }
+      if (!p) return { ...s, imagePath: undefined, shotIndex: undefined };
+      used.add(p);
+      return {
+        ...s,
+        imagePath: p,
+        shotIndex: s.shotIndex ?? n,
+        imageSide: s.imageSide ?? ((s.shotIndex ?? n) % 2 === 1 ? "left" : "right"),
+      };
     }
-    if (s.imagePath && fs.existsSync(s.imagePath)) return s;
+    if (s.imagePath && fs.existsSync(s.imagePath)) {
+      used.add(s.imagePath);
+      return s;
+    }
     if (s.type === "split" && autoIdx < sitePaths.length) {
+      // Skip paths already bound
+      while (autoIdx < sitePaths.length && used.has(sitePaths[autoIdx])) autoIdx++;
+      if (autoIdx >= sitePaths.length) return s;
       const n = autoIdx++;
       const p = sitePaths[n];
+      used.add(p);
       return {
         ...s,
         imagePath: p,
@@ -1047,6 +1221,20 @@ export async function exportDeck(
   let slides = parseSlideMarkdown(slideMarkdown).map(sanitizeSlideForExport);
   slides = bindSiteShots(slides, paths);
   slides = ensureSiteShotCoverage(slides, paths);
+  // Final safety net: after binding, drop any bullet that is still an UNRESOLVED
+  // image marker ([[SITE_SHOT:pricing]] left on a non-visual slide the binder
+  // didn't consume). Runs AFTER binding so it never removes a marker that would
+  // have been turned into a real screenshot — it only cleans genuine leftovers
+  // that would otherwise render as literal text in the deck.
+  const isLeftoverMarker = (b: string): boolean => {
+    const t = b.trim();
+    return SITE_SHOT_RE.test(t) || FAL_IMG_MARKER_RE.test(t) || LOCAL_IMG_RE.test(t);
+  };
+  slides = slides.map((s) => ({
+    ...s,
+    bullets: s.bullets.filter((b) => !isLeftoverMarker(b)),
+    rightBullets: s.rightBullets ? s.rightBullets.filter((b) => !isLeftoverMarker(b)) : s.rightBullets,
+  }));
 
   const titleHeading = slides.find((s) => s.type === "title")?.heading || slides[0]?.heading || "";
   const slug = toSlug(titleHeading, "").slice(0, 50) || toSlug(fallbackName, "deck");
@@ -1057,7 +1245,7 @@ export async function exportDeck(
   const pptx = new PptxGenJS();
   pptx.defineLayout({ name: "KORTEX_16x9", width: 10, height: 5.63 });
   pptx.layout = "KORTEX_16x9";
-  for (const s of slides) renderSlide(pptx, s, theme);
+  slides.forEach((s, i) => renderSlide(pptx, s, theme, { index: i + 1, total: slides.length, brand: titleHeading }));
   await pptx.writeFile({ fileName: pptxFile });
 
   const pdfFile = path.join(dir, `${basename}.pdf`);

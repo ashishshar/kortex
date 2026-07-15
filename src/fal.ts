@@ -121,6 +121,10 @@ export async function falGenerateImage(opts: {
   prompt: string;
   quality?: "fast" | "quality" | "max";
   aspectRatio?: string;
+  /** Reference photo URLs / data-URIs — when present, runs the nano-banana-pro
+   * EDIT model so identity-lock templates (3D figurine of ME, etc.) preserve the
+   * real person from the reference instead of inventing a generic face. */
+  refImages?: string[];
 }): Promise<{ imageUrl: string; model: string }> {
   const falKey = loadFalKey();
   if (!falKey) {
@@ -129,23 +133,22 @@ export async function falGenerateImage(opts: {
     );
   }
   const quality = opts.quality ?? "quality";
-  const model = "fal-ai/nano-banana-2";
+  const refs = (opts.refImages ?? []).filter(Boolean).slice(0, 4);
   const resolution = quality === "max" ? "2K" : "1K";
   const aspect_ratio = opts.aspectRatio || "1:1";
-  const data = await falRun(
-    model,
-    {
-      prompt: withImageRealism(opts.prompt).slice(0, 4000),
-      aspect_ratio,
-      num_images: 1,
-      output_format: "png",
-      resolution,
-    },
-    falKey,
-    120_000,
-  );
+  // With reference images → edit model (identity lock); without → text-to-image.
+  const model = refs.length ? "fal-ai/nano-banana-pro/edit" : "fal-ai/nano-banana-2";
+  const input: Record<string, unknown> = {
+    prompt: withImageRealism(opts.prompt).slice(0, 4000),
+    aspect_ratio,
+    num_images: 1,
+    output_format: "png",
+    resolution,
+  };
+  if (refs.length) input.image_urls = refs;
+  const data = await falRun(model, input, falKey, 120_000);
   const imageUrl = pickImageUrl(data);
-  if (!imageUrl) throw new Error("fal nano-banana-2 returned no image URL");
+  if (!imageUrl) throw new Error(`fal ${model} returned no image URL`);
   return { imageUrl, model };
 }
 
@@ -179,7 +182,10 @@ export async function falGenerateVideo(opts: {
   const aspect_ratio = opts.aspectRatio || "16:9";
 
   const input: Record<string, unknown> = {
-    prompt: withVideoRealism(opts.prompt).slice(0, 2000),
+    // Seedance 2.0 accepts long, richly-structured prompts (Orryn's studio
+    // templates run ~2700+ chars on the same models) — cap generously so
+    // template-quality prompts aren't clipped mid-structure.
+    prompt: withVideoRealism(opts.prompt).slice(0, 5000),
     resolution,
     duration,
     aspect_ratio,

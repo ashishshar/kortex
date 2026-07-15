@@ -195,7 +195,7 @@ export async function startTelegramBot(): Promise<void> {
         };
 
         try {
-          const result = await orchestrate(cfg, body, { agent: forced?.agent, ask, history: s.history, profile: loadProfile(`tg-${chatId}`) });
+          const result = await orchestrate(cfg, body, { agent: forced?.agent, ask, history: s.history, profile: loadProfile(`tg-${chatId}`), userId: `tg-${chatId}` });
           const secs = ((Date.now() - t0) / 1000).toFixed(1);
           if (!result) {
             metrics.failed += 1;

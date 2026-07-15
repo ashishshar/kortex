@@ -328,8 +328,9 @@ const writeDeckContentTool: Tool = {
         briefHint: brief,
         siteHint: siteMd.slice(0, 800),
         brandFiles,
+        onEvent: (e) => ctx.onEvent?.(e),
       });
-      ctx.onEvent?.({ type: "stage", text: `theme: ${theme.directionId} · ${theme.layoutFamily} · #${theme.accent}` });
+      ctx.onEvent?.({ type: "stage", text: `theme: ${theme.coverComposition}/${theme.background} · #${theme.accent}` });
     } catch (e) {
       theme = normalizeDeckTheme(null);
       ctx.onEvent?.({ type: "stage", text: `theme extract failed — fallback (${e instanceof Error ? e.message : "error"})` });

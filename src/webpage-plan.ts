@@ -53,7 +53,7 @@ const SECTION_KINDS = new Set([
   "hero", "proof", "problem", "features", "how", "details", "cta", "faq", "footer",
 ]);
 
-const MAX_PLAN_ITERS = 2;
+const MAX_PLAN_ITERS = 4;
 
 function parseJsonObject(text: string): Record<string, unknown> | null {
   const m = text.match(/\{[\s\S]*\}/);

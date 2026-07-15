@@ -9,6 +9,13 @@ import { falGenerateVideo, downloadUrl, loadFalKey } from "../fal.js";
 import { ensureOutDir } from "../outdir.js";
 import { freshnessNote } from "../freshness.js";
 import { pickCreativeRefs } from "../creative-refs.js";
+import { chat } from "../gateway.js";
+import {
+  videoTemplateIndex,
+  getVideoTemplate,
+  keywordMatchVideoTemplate,
+  type VideoTemplate,
+} from "../video-templates.js";
 
 /**
  * video — art-direct Seedance 2.0 prompt, call fal.ai DIRECTLY, save .mp4
@@ -103,6 +110,87 @@ const designVideoPromptsTool: Tool = {
   },
 };
 
+/** LLM picks the closest Orryn template for the brief; keyword fallback; null if
+ * nothing fits (agent then designs from scratch instead). */
+async function pickVideoTemplate(cfg: import("../config.js").KortexConfig, brief: string, usage: import("../gateway.js").Usage): Promise<VideoTemplate | null> {
+  try {
+    const msg = await chat(cfg, {
+      messages: [
+        { role: "system", content: "You match a user's video request to the single closest template from a fixed list, or say NONE if none is a good fit. Reply with ONLY the template slug, or NONE." },
+        { role: "user", content: `Templates:\n${videoTemplateIndex()}\n\nUser wants: ${brief.slice(0, 400)}\n\nClosest template slug (or NONE):` },
+      ],
+      maxTokens: 24,
+      temperature: 0,
+    }, usage);
+    const raw = (typeof msg?.content === "string" ? msg.content : "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+    if (raw && raw !== "none") {
+      const hit = getVideoTemplate(raw);
+      if (hit) return hit;
+    }
+  } catch { /* fall through to keyword */ }
+  return keywordMatchVideoTemplate(brief);
+}
+
+/** Rewrite a template's SUBJECT/PRODUCT/SCENE to the user's brief while keeping
+ * the proven scaffold (ENGINE, optics, cut structure, physics, lighting, audio).
+ * If it's a reference-to-video template but the user gave no still, converts the
+ * @Image references into fully-described subjects and switches to text-to-video. */
+async function adaptTemplate(cfg: import("../config.js").KortexConfig, tpl: VideoTemplate, brief: string, hasImage: boolean, usage: import("../gateway.js").Usage): Promise<string> {
+  const sys = `<role>You adapt a PROVEN Seedance video-prompt template to a new subject. The template's structure is battle-tested — preserve it exactly; only swap the specifics.</role>
+<rules>
+- KEEP every structural element and label of the template: the [ENGINE:]/[ASPECT:]/[DURATION:] header, the section order, the per-cut/per-timestamp beats, the optics/camera/physics/lighting/audio blocks, POSITIVE LOCKS, and the SEED line.
+- REPLACE only the subject/product/scene/wardrobe specifics so it depicts what the USER asked for. Keep the same shot count, pacing, and energy.
+- ${hasImage ? "The user attached a still — keep the @Image reference(s) so their real subject/product drives identity." : "The user did NOT attach a still — rewrite every @Image reference into a vivid, fully-described subject in the prose, and change the [ENGINE: …/reference-to-video] to the matching …/text-to-video engine."}
+- Keep the adapted prompt roughly the SAME LENGTH and density as the template — do NOT expand sections or add new ones. Concise and complete beats long-winded (the renderer has a length limit; an over-long prompt gets its ending cut off).
+- Never invent real brand logos or a living celebrity's likeness.
+</rules>
+<output_format>Output ONLY the adapted Seedance prompt — no preamble, no explanation.</output_format>`;
+  const user = `<template>\n${tpl.prompt}\n</template>\n\n<user_request>${brief.slice(0, 600)}</user_request>\n\nAdapt the template to the user request. Output ONLY the adapted prompt.`;
+  const first = await chat(cfg, { messages: [{ role: "system", content: sys }, { role: "user", content: user }], maxTokens: 1600, temperature: 0.5 }, usage);
+  let out = (typeof first?.content === "string" ? first.content : "").trim();
+  // Light validation — must keep the engine header and be substantial. One retry.
+  if (!/\[ENGINE:/i.test(out) || out.length < 400) {
+    const retry = await chat(cfg, {
+      messages: [
+        { role: "system", content: sys },
+        { role: "user", content: `${user}\n\nYour previous output was incomplete — it must start with the [ENGINE: …] header and keep the full section structure. Try again, output ONLY the adapted prompt.` },
+      ],
+      maxTokens: 1600, temperature: 0.4,
+    }, usage);
+    const retryOut = (typeof retry?.content === "string" ? retry.content : "").trim();
+    if (/\[ENGINE:/i.test(retryOut) && retryOut.length >= 400) out = retryOut;
+  }
+  return out || tpl.prompt;
+}
+
+const useVideoTemplateTool: Tool = {
+  name: "use_video_template",
+  description: "Start from a PROVEN Orryn studio video template (product shoot, UGC ad, cinematic action, performance/MV, fashion film) and adapt it to the user's subject — the 'create from a template' path. Prefer this over design_video_prompts whenever the request fits a template style. Returns the adapted, ready-to-render Seedance prompt.",
+  parameters: {
+    type: "object",
+    properties: {
+      brief: { type: "string", description: "What the user wants the video to show (their subject/product/scene + any style hints)." },
+      hasImage: { type: "boolean", description: "True if the user attached a still (product/character photo) to drive identity via image-to-video." },
+    },
+    required: ["brief"],
+  },
+  run: async (args, cfg, ctx) => {
+    const brief = String(args.brief ?? "").trim() || (typeof ctx.state.user_input === "string" ? ctx.state.user_input : "");
+    if (!brief) return "No brief provided.";
+    const tpl = await pickVideoTemplate(cfg, brief, ctx.usage);
+    if (!tpl) return "No close template match — call design_video_prompts to craft a prompt from scratch instead.";
+    ctx.onEvent?.({ type: "stage", text: `matched template: ${tpl.title} (${tpl.category})` });
+    const hasImage = args.hasImage === true || Boolean(ctx.state.has_attached_image);
+    ctx.onEvent?.({ type: "stage", text: `adapting template to your subject${hasImage ? " (image-driven)" : " (text-to-video)"}…` });
+    const prompt = await adaptTemplate(cfg, tpl, brief, hasImage, ctx.usage);
+    ctx.state.video_prompts = prompt;
+    ctx.state.video_aspect = tpl.aspect;
+    ctx.state.video_duration = tpl.duration;
+    ctx.state.video_template = tpl.slug;
+    return `TEMPLATE ADAPTED (${tpl.slug} · ${tpl.aspect} · ${tpl.duration}s${hasImage ? " · image-to-video" : ""}). Now call generate_video.`;
+  },
+};
+
 const generateVideoTool: Tool = {
   name: "generate_video",
   description: "GENERATE a real .mp4 via fal.ai Seedance 2.0 on THIS machine and save under kortex/videos/. Call AFTER design_video_prompts.",
@@ -118,15 +206,22 @@ const generateVideoTool: Tool = {
   },
   run: async (args, _cfg, ctx) => {
     const pack = typeof ctx.state.video_prompts === "string" ? ctx.state.video_prompts : "";
+    // A template-adapted prompt is a full Seedance script (no "## Main prompt"
+    // header) — extractMainPrompt returns it whole. Keep the higher fal limit so
+    // the rich template structure isn't clipped.
     let prompt = String(args.prompt ?? "").trim() || extractMainPrompt(pack);
-    if (!prompt) return "No prompt — call design_video_prompts first.";
-    if (prompt.length > 2000) prompt = `${prompt.slice(0, 1900).trim()}…`;
+    if (!prompt) return "No prompt — call use_video_template or design_video_prompts first.";
+    if (prompt.length > 4800) prompt = `${prompt.slice(0, 4700).trim()}…`;
 
     const quality = (["fast", "quality", "max"].includes(String(args.quality))
       ? String(args.quality)
       : "quality") as "fast" | "quality" | "max";
-    const duration = String(args.duration ?? "").trim() || extractDuration(pack);
-    const aspectRatio = String(args.aspectRatio ?? "").trim() || extractAspect(pack);
+    // Template runs carry their proven aspect/duration in state; fall back to the
+    // prompt-pack notes for the design-from-scratch path.
+    const tplDur = typeof ctx.state.video_duration === "string" ? ctx.state.video_duration : "";
+    const tplAsp = typeof ctx.state.video_aspect === "string" ? ctx.state.video_aspect : "";
+    const duration = String(args.duration ?? "").trim() || tplDur || extractDuration(pack);
+    const aspectRatio = String(args.aspectRatio ?? "").trim() || tplAsp || extractAspect(pack);
     const imageUrl = String(args.imageUrl ?? "").trim() || undefined;
 
     if (!loadFalKey()) {
@@ -177,7 +272,10 @@ export const video: Agent = {
 ${freshnessNote()}
 
 When the user wants a video / reel / clip:
-1) Call design_video_prompts with the brief.
+1) Choose ONE prompt path:
+   • use_video_template — PREFERRED when the request fits a proven studio template style (product shoot, UGC/ad review, cinematic action, performance / music video, fashion film). It adapts a battle-tested template to the user's subject. Pass hasImage:true if they attached a product/character still.
+   • design_video_prompts — only for a truly bespoke idea nothing matches. Crafts a prompt from scratch.
+   Try use_video_template first; if it returns "No close template match", fall back to design_video_prompts.
 2) Call generate_video — calls fal.ai Seedance 2.0 from THIS machine and saves under ~/Documents/kortex/videos/ (not Azure). Default quality "quality"; "fast" for cheaper/faster; pass imageUrl if they attached a still for image-to-video.
 3) STOP and answer ONLY:
 
@@ -188,7 +286,7 @@ When the user wants a video / reel / clip:
 - <one line: which alternate to try if this take misses>
 
 Do NOT dump the full prompt pack. If FAL_KEY is missing, tell the user to run \`kortex fal-login <key>\` (same fal key as Orryn) — do NOT invent a fake file path.`,
-  tools: [designVideoPromptsTool, generateVideoTool],
-  maxSteps: 5,
+  tools: [useVideoTemplateTool, designVideoPromptsTool, generateVideoTool],
+  maxSteps: 6,
   artifactKey: "video_prompts",
 };
